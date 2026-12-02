@@ -574,8 +574,11 @@ public class ShoulderFalcon : MonoBehaviour
 		}
 		if (m_body != null)
 		{
-			m_body.linearVelocity = Vector3.zero;
-			m_body.angularVelocity = Vector3.zero;
+			if (!m_body.isKinematic)
+			{
+				m_body.linearVelocity = Vector3.zero;
+				m_body.angularVelocity = Vector3.zero;
+			}
 			m_body.isKinematic = true;
 			m_body.useGravity = false;
 			Jotunn.Logger.LogDebug($"[Shoulder] Rigidbody set kinematic - isKinematic={m_body.isKinematic}, useGravity={m_body.useGravity}");
@@ -879,13 +882,8 @@ public class ShoulderFalcon : MonoBehaviour
 			}
 			m_savedLayer = base.gameObject.layer;
 			SetLayerRecursive(base.gameObject, LayerMask.NameToLayer("Ignore Raycast"));
-			if (m_body != null)
-			{
-				m_body.linearVelocity = Vector3.zero;
-				m_body.angularVelocity = Vector3.zero;
-				m_body.isKinematic = true;
-				m_body.useGravity = false;
-			}
+			// Its physics isn't frozen here (another game runs it): the game's syncing sets its body's speed, which a
+			// frozen (kinematic) body doesn't take, and keeps its gravity off; it is put on the arm every frame below
 			Transform transform = base.transform.Find("Visual");
 			if (transform != null)
 			{
@@ -914,12 +912,6 @@ public class ShoulderFalcon : MonoBehaviour
 		}
 		base.transform.position = ComputeShoulderPosForPlayer(m_remoteOwnerPlayer);
 		base.transform.rotation = m_remoteOwnerPlayer.transform.rotation;
-		if (m_body != null && !m_body.isKinematic)
-		{
-			m_body.linearVelocity = Vector3.zero;
-			m_body.isKinematic = true;
-			m_body.useGravity = false;
-		}
 	}
 
 	private void RemoteUnmount()
@@ -931,11 +923,6 @@ public class ShoulderFalcon : MonoBehaviour
 			m_collider.enabled = true;
 		}
 		SetLayerRecursive(base.gameObject, m_savedLayer);
-		if (m_body != null)
-		{
-			m_body.isKinematic = false;
-			m_body.useGravity = true;
-		}
 	}
 
 	private static void SetLayerRecursive(GameObject go, int layer)

@@ -107,7 +107,10 @@ internal static class Player_Teleport_FalconFollowers
 				if (body != null)
 				{
 					body.position = spot;
-					body.linearVelocity = Vector3.zero;
+					if (!body.isKinematic)
+					{
+						body.linearVelocity = Vector3.zero;
+					}
 				}
 			}
 			else

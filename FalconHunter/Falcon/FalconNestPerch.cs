@@ -77,7 +77,15 @@ public class FalconNestPerch : MonoBehaviour
 			LetGo();
 			return;
 		}
-		if (m_nview.IsOwner() && m_ai != null && m_ai.GetFollowTarget() != null)
+		if (!m_nview.IsOwner())
+		{
+			// Run by another game (or by none yet, for a moment as the world loads): that game holds it on the perch,
+			// and the game's syncing shows it there here. Its physics isn't frozen in this game, where the syncing
+			// sets its body's speed, which a frozen (kinematic) body doesn't take
+			LetGo();
+			return;
+		}
+		if (m_ai != null && m_ai.GetFollowTarget() != null)
 		{
 			// Told to follow (the Use key on it): it takes off from the perch (rather than stepping off it) and flies
 			// round the player it follows
@@ -86,7 +94,7 @@ public class FalconNestPerch : MonoBehaviour
 			return;
 		}
 		Transform perch = FindPerch(out Transform box);
-		if (perch == null && box == null && m_nview.IsOwner() && !NestExists())
+		if (perch == null && box == null && !NestExists())
 		{
 			// Its box was destroyed: the game running it lets it go
 			Release();
@@ -105,7 +113,7 @@ public class FalconNestPerch : MonoBehaviour
 	// Kept exactly on the perch after anything else has moved it this frame
 	private void LateUpdate()
 	{
-		if (m_holding && IsPerched())
+		if (m_holding && IsPerched() && m_nview.IsOwner())
 		{
 			Transform perch = FindPerch(out Transform box);
 			if (perch != null)
@@ -190,9 +198,9 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			return;
 		}
-		// Flown off the perch by the game running it: here (another game) its gravity stays off, as
-		// FalconFlightBehavior keeps it while it flies
-		bool flownElsewhere = m_nview != null && m_nview.IsValid() && !m_nview.IsOwner() && m_nview.GetZDO().GetInt(FalconFlightBehavior.ZDO_FLIGHT_MODE) == 1;
+		// In another game (it is now run elsewhere) the game's syncing keeps its gravity off, as FalconFlightBehavior
+		// does while it flies
+		bool runElsewhere = m_nview != null && m_nview.IsValid() && !m_nview.IsOwner();
 		if (m_character != null)
 		{
 			m_character.enabled = true;
@@ -200,7 +208,7 @@ public class FalconNestPerch : MonoBehaviour
 		if (m_body != null)
 		{
 			m_body.isKinematic = false;
-			m_body.useGravity = !flownElsewhere;
+			m_body.useGravity = !runElsewhere;
 		}
 	}
 }
