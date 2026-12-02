@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Șoim",
+  "item_falconegg": "Ou de șoim",
+  "item_falconegg_desc": "Un ou pestriț. Pune-l într-o cutie de cuibărit pentru șoimi și va ecloza un șoim îmblânzit.",
+  "falcon_call_arm": "Îți chemi șoimul pe braț",
+  "falcon_perched": "Șoimul stă pe brațul tău",
+  "falcon_dismount": "Coboară",
+  "falcon_hunt": "Vânează",
+  "falcon_hunt_go": "Șoimul tău își ia zborul la vânătoare",
+  "falcon_hunt_none": "Șoimul tău nu a găsit nicio pradă",
+  "falcon_hunt_kill": "Șoimul tău a prins o pradă",
+  "falcon_arm": "Pe braț",
+  "falcon_hatching": "Ecloziune",
+  "falcon_hold": "Ține apăsat",
+  "falcon_nesting_box": "Cutie de cuibărit pentru șoimi",
+  "falcon_nesting_box_description": "O cutie de cuibărit pentru șoimi. Pune în ea până la trei ouă de șoim ca să eclozeze.",
+  "falcon_nest_eggs": "Ouă",
+  "falcon_nest_place": "Pune oul",
+  "falcon_nest_placed": "Pui un ou de șoim în cutia de cuibărit",
+  "falcon_nest_full": "Cutia de cuibărit este plină",
+  "falcon_nest_no_egg": "Nu ai niciun ou de șoim",
+  "falcon_nest_not_yours": "Doar cel care a construit această cutie de cuibărit poate pune ouă în ea"
+}

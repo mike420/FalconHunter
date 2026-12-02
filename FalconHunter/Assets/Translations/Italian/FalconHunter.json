@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falco",
+  "item_falconegg": "Uovo di falco",
+  "item_falconegg_desc": "Un uovo maculato. Posizionalo in una cassetta nido per falchi e si schiuderà un falco addomesticato.",
+  "falcon_call_arm": "Chiami il tuo falco sul braccio",
+  "falcon_perched": "Falco appollaiato sul tuo braccio",
+  "falcon_dismount": "Smonta",
+  "falcon_hunt": "Caccia",
+  "falcon_hunt_go": "Il tuo falco si alza in volo per cacciare",
+  "falcon_hunt_none": "Il tuo falco non ha trovato prede",
+  "falcon_hunt_kill": "Il tuo falco ha catturato una preda",
+  "falcon_arm": "Sul braccio",
+  "falcon_hatching": "Schiusa",
+  "falcon_hold": "Tieni premuto",
+  "falcon_nesting_box": "Cassetta nido per falchi",
+  "falcon_nesting_box_description": "Una cassetta nido per falchi. Inserisci fino a tre uova di falco per farle schiudere.",
+  "falcon_nest_eggs": "Uova",
+  "falcon_nest_place": "Posa uovo",
+  "falcon_nest_placed": "Posi un uovo di falco nella cassetta nido",
+  "falcon_nest_full": "La cassetta nido è piena",
+  "falcon_nest_no_egg": "Non hai uova di falco",
+  "falcon_nest_not_yours": "Solo chi ha costruito questa cassetta nido può posarvi delle uova"
+}

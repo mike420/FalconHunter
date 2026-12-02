@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Сокол",
+  "item_falconegg": "Соколиное яйцо",
+  "item_falconegg_desc": "Пёстрое яйцо. Положите его в гнездовой ящик для соколов, и из него вылупится ручной сокол.",
+  "falcon_call_arm": "Вы зовёте сокола на руку",
+  "falcon_perched": "Сокол сел на руку",
+  "falcon_dismount": "Снять",
+  "falcon_hunt": "Охота",
+  "falcon_hunt_go": "Твой сокол взлетает на охоту",
+  "falcon_hunt_none": "Твой сокол не нашёл добычи",
+  "falcon_hunt_kill": "Твой сокол добыл добычу",
+  "falcon_arm": "На руку",
+  "falcon_hatching": "Вылупление",
+  "falcon_hold": "Удерживать",
+  "falcon_nesting_box": "Гнездовой ящик для соколов",
+  "falcon_nesting_box_description": "Гнездовой ящик для соколов. Положите в него до трёх соколиных яиц, чтобы они вылупились.",
+  "falcon_nest_eggs": "Яйца",
+  "falcon_nest_place": "Положить яйцо",
+  "falcon_nest_placed": "Вы кладёте соколиное яйцо в гнездовой ящик",
+  "falcon_nest_full": "Гнездовой ящик полон",
+  "falcon_nest_no_egg": "У вас нет соколиного яйца",
+  "falcon_nest_not_yours": "Класть яйца в этот гнездовой ящик может только тот, кто его построил"
+}

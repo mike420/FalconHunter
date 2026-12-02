@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falcon",
+  "item_falconegg": "Falcon Egg",
+  "item_falconegg_desc": "A speckled egg. Place it in a falcon nesting box and it will hatch into a tamed falcon.",
+  "falcon_call_arm": "You call your falcon to your arm",
+  "falcon_perched": "Falcon perched on your arm",
+  "falcon_dismount": "Dismount",
+  "falcon_hunt": "Hunt",
+  "falcon_hunt_go": "Your falcon takes off to hunt",
+  "falcon_hunt_none": "Your falcon found no prey",
+  "falcon_hunt_kill": "Your falcon made a kill",
+  "falcon_arm": "On arm",
+  "falcon_hatching": "Hatching",
+  "falcon_hold": "Hold",
+  "falcon_nesting_box": "Falcon Nesting Box",
+  "falcon_nesting_box_description": "A nesting box for falcons. Place up to three falcon eggs in it to hatch them.",
+  "falcon_nest_eggs": "Eggs",
+  "falcon_nest_place": "Place egg",
+  "falcon_nest_placed": "You place a falcon egg in the nesting box",
+  "falcon_nest_full": "The nesting box is full",
+  "falcon_nest_no_egg": "You have no falcon egg",
+  "falcon_nest_not_yours": "Only the builder of this nesting box can place eggs in it"
+}

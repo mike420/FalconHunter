@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falk",
+  "item_falconegg": "Falkägg",
+  "item_falconegg_desc": "Ett spräckligt ägg. Lägg det i en boholk för falkar så kläcks en tam falk.",
+  "falcon_call_arm": "Du kallar din falk till din arm",
+  "falcon_perched": "Falk på din arm",
+  "falcon_dismount": "Sätt av",
+  "falcon_hunt": "Jaga",
+  "falcon_hunt_go": "Din falk lyfter för att jaga",
+  "falcon_hunt_none": "Din falk hittade inget byte",
+  "falcon_hunt_kill": "Din falk fällde ett byte",
+  "falcon_arm": "Till armen",
+  "falcon_hatching": "Kläcks",
+  "falcon_hold": "Håll",
+  "falcon_nesting_box": "Boholk för falkar",
+  "falcon_nesting_box_description": "En boholk för falkar. Lägg upp till tre falkägg i den för att kläcka dem.",
+  "falcon_nest_eggs": "Ägg",
+  "falcon_nest_place": "Lägg ägg",
+  "falcon_nest_placed": "Du lägger ett falkägg i boholken",
+  "falcon_nest_full": "Boholken är full",
+  "falcon_nest_no_egg": "Du har inget falkägg",
+  "falcon_nest_not_yours": "Bara den som byggde den här boholken kan lägga ägg i den"
+}

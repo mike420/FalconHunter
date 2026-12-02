@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falk",
+  "item_falconegg": "Falkegg",
+  "item_falconegg_desc": "Et spraglete egg. Legg det i en reirkasse for falker, så klekkes en tam falk.",
+  "falcon_call_arm": "Du kaller falken til armen din",
+  "falcon_perched": "Falk på armen din",
+  "falcon_dismount": "Sett av",
+  "falcon_hunt": "Jakt",
+  "falcon_hunt_go": "Falken din letter for å jakte",
+  "falcon_hunt_none": "Falken din fant ikke noe bytte",
+  "falcon_hunt_kill": "Falken din felte et bytte",
+  "falcon_arm": "Til armen",
+  "falcon_hatching": "Klekking",
+  "falcon_hold": "Hold",
+  "falcon_nesting_box": "Reirkasse for falker",
+  "falcon_nesting_box_description": "En reirkasse for falker. Legg opptil tre falkeegg i den for å klekke dem.",
+  "falcon_nest_eggs": "Egg",
+  "falcon_nest_place": "Legg egg",
+  "falcon_nest_placed": "Du legger et falkeegg i reirkassen",
+  "falcon_nest_full": "Reirkassen er full",
+  "falcon_nest_no_egg": "Du har ikke noe falkeegg",
+  "falcon_nest_not_yours": "Bare den som bygde denne reirkassen, kan legge egg i den"
+}

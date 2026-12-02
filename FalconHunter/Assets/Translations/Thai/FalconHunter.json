@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "เหยี่ยว",
+  "item_falconegg": "ไข่เหยี่ยว",
+  "item_falconegg_desc": "ไข่ลายจุด วางไว้ในกล่องรังเหยี่ยวแล้วมันจะฟักเป็นเหยี่ยวที่เชื่องแล้ว",
+  "falcon_call_arm": "คุณเรียกเหยี่ยวมาที่แขน",
+  "falcon_perched": "เหยี่ยวเกาะบนแขนของคุณ",
+  "falcon_dismount": "ลง",
+  "falcon_hunt": "ล่า",
+  "falcon_hunt_go": "เหยี่ยวของคุณบินออกไปล่าเหยื่อ",
+  "falcon_hunt_none": "เหยี่ยวของคุณหาเหยื่อไม่พบ",
+  "falcon_hunt_kill": "เหยี่ยวของคุณล่าเหยื่อได้แล้ว",
+  "falcon_arm": "ขึ้นแขน",
+  "falcon_hatching": "กำลังฟัก",
+  "falcon_hold": "กดค้าง",
+  "falcon_nesting_box": "กล่องรังเหยี่ยว",
+  "falcon_nesting_box_description": "กล่องรังสำหรับเหยี่ยว ใส่ไข่เหยี่ยวได้สูงสุดสามฟองเพื่อฟักไข่",
+  "falcon_nest_eggs": "ไข่",
+  "falcon_nest_place": "วางไข่",
+  "falcon_nest_placed": "คุณวางไข่เหยี่ยวลงในกล่องรัง",
+  "falcon_nest_full": "กล่องรังเต็มแล้ว",
+  "falcon_nest_no_egg": "คุณไม่มีไข่เหยี่ยว",
+  "falcon_nest_not_yours": "เฉพาะผู้สร้างกล่องรังนี้เท่านั้นที่วางไข่ในกล่องนี้ได้"
+}

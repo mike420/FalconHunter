@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Sakalas",
+  "item_falconegg": "Sakalo kiaušinis",
+  "item_falconegg_desc": "Margas kiaušinis. Padėkite jį į sakalų inkilą ir iš jo išsiris prijaukintas sakalas.",
+  "falcon_call_arm": "Kvieti sakalą ant rankos",
+  "falcon_perched": "Sakalas tupi ant tavo rankos",
+  "falcon_dismount": "Nukelti",
+  "falcon_hunt": "Medžioti",
+  "falcon_hunt_go": "Tavo sakalas pakyla medžioti",
+  "falcon_hunt_none": "Tavo sakalas nerado grobio",
+  "falcon_hunt_kill": "Tavo sakalas sumedžiojo grobį",
+  "falcon_arm": "Ant rankos",
+  "falcon_hatching": "Perinimas",
+  "falcon_hold": "Laikyk",
+  "falcon_nesting_box": "Sakalų inkilas",
+  "falcon_nesting_box_description": "Inkilas sakalams. Įdėkite į jį iki trijų sakalo kiaušinių, kad išsiristų.",
+  "falcon_nest_eggs": "Kiaušiniai",
+  "falcon_nest_place": "Įdėti kiaušinį",
+  "falcon_nest_placed": "Įdedate sakalo kiaušinį į inkilą",
+  "falcon_nest_full": "Inkilas pilnas",
+  "falcon_nest_no_egg": "Neturite sakalo kiaušinio",
+  "falcon_nest_not_yours": "Kiaušinius į šį inkilą gali dėti tik jį pastatęs žaidėjas"
+}

@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Fálki",
+  "item_falconegg": "Fálkaegg",
+  "item_falconegg_desc": "Doppótt egg. Settu það í hreiðurkassa fyrir fálka og taminn fálki klekst.",
+  "falcon_call_arm": "Þú kallar fálkann á handlegginn þinn",
+  "falcon_perched": "Fálki á handleggnum þínum",
+  "falcon_dismount": "Stíga af",
+  "falcon_hunt": "Veiða",
+  "falcon_hunt_go": "Fálkinn þinn flýgur af stað að veiða",
+  "falcon_hunt_none": "Fálkinn þinn fann enga bráð",
+  "falcon_hunt_kill": "Fálkinn þinn veiddi bráð",
+  "falcon_arm": "Á handlegg",
+  "falcon_hatching": "Klekur",
+  "falcon_hold": "Halda",
+  "falcon_nesting_box": "Hreiðurkassi fyrir fálka",
+  "falcon_nesting_box_description": "Hreiðurkassi fyrir fálka. Settu allt að þrjú fálkaegg í hann til að klekja þeim út.",
+  "falcon_nest_eggs": "Egg",
+  "falcon_nest_place": "Setja egg",
+  "falcon_nest_placed": "Þú setur fálkaegg í hreiðurkassann",
+  "falcon_nest_full": "Hreiðurkassinn er fullur",
+  "falcon_nest_no_egg": "Þú átt ekkert fálkaegg",
+  "falcon_nest_not_yours": "Aðeins sá sem byggði þennan hreiðurkassa getur sett egg í hann"
+}

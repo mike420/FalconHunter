@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Сокол",
+  "item_falconegg": "Соколово яйце",
+  "item_falconegg_desc": "Петнисто яйце. Поставете го в гнездова кутия за соколи и от него ще се излюпи опитомен сокол.",
+  "falcon_call_arm": "Викаш сокола си на ръката",
+  "falcon_perched": "Соколът е кацнал на ръката ти",
+  "falcon_dismount": "Свали",
+  "falcon_hunt": "Лов",
+  "falcon_hunt_go": "Соколът ти излита на лов",
+  "falcon_hunt_none": "Соколът ти не намери плячка",
+  "falcon_hunt_kill": "Соколът ти улови плячка",
+  "falcon_arm": "На ръката",
+  "falcon_hatching": "Излюпване",
+  "falcon_hold": "Задръж",
+  "falcon_nesting_box": "Гнездова кутия за соколи",
+  "falcon_nesting_box_description": "Гнездова кутия за соколи. Поставете в нея до три соколови яйца, за да се излюпят.",
+  "falcon_nest_eggs": "Яйца",
+  "falcon_nest_place": "Постави яйце",
+  "falcon_nest_placed": "Поставяте соколово яйце в гнездовата кутия",
+  "falcon_nest_full": "Гнездовата кутия е пълна",
+  "falcon_nest_no_egg": "Нямате соколово яйце",
+  "falcon_nest_not_yours": "Само построилият тази гнездова кутия може да поставя яйца в нея"
+}

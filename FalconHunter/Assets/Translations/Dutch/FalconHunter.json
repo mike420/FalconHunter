@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Valk",
+  "item_falconegg": "Valkenei",
+  "item_falconegg_desc": "Een gespikkeld ei. Leg het in een nestkast voor valken en er komt een tamme valk uit.",
+  "falcon_call_arm": "Je roept je valk naar je arm",
+  "falcon_perched": "Valk op je arm",
+  "falcon_dismount": "Afzetten",
+  "falcon_hunt": "Jagen",
+  "falcon_hunt_go": "Je valk vliegt op om te jagen",
+  "falcon_hunt_none": "Je valk vond geen prooi",
+  "falcon_hunt_kill": "Je valk heeft een prooi geslagen",
+  "falcon_arm": "Op arm",
+  "falcon_hatching": "Uitkomen",
+  "falcon_hold": "Vasthouden",
+  "falcon_nesting_box": "Nestkast voor valken",
+  "falcon_nesting_box_description": "Een nestkast voor valken. Leg er tot drie valkeneieren in om ze uit te broeden.",
+  "falcon_nest_eggs": "Eieren",
+  "falcon_nest_place": "Ei leggen",
+  "falcon_nest_placed": "Je legt een valkenei in de nestkast",
+  "falcon_nest_full": "De nestkast is vol",
+  "falcon_nest_no_egg": "Je hebt geen valkenei",
+  "falcon_nest_not_yours": "Alleen de bouwer van deze nestkast kan er eieren in leggen"
+}

@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Сокол",
+  "item_falconegg": "Соколово јајце",
+  "item_falconegg_desc": "Пегаво јајце. Ставете го во кутија за гнездење на соколи и од него ќе се излежи припитомен сокол.",
+  "falcon_call_arm": "Го повикуваш соколот на раката",
+  "falcon_perched": "Соколот е на твојата рака",
+  "falcon_dismount": "Симни",
+  "falcon_hunt": "Лов",
+  "falcon_hunt_go": "Твојот сокол полетува во лов",
+  "falcon_hunt_none": "Твојот сокол не најде плен",
+  "falcon_hunt_kill": "Твојот сокол улови плен",
+  "falcon_arm": "На рака",
+  "falcon_hatching": "Излегување",
+  "falcon_hold": "Држи",
+  "falcon_nesting_box": "Кутија за гнездење на соколи",
+  "falcon_nesting_box_description": "Кутија за гнездење на соколи. Ставете во неа до три соколови јајца за да се излежат.",
+  "falcon_nest_eggs": "Јајца",
+  "falcon_nest_place": "Стави јајце",
+  "falcon_nest_placed": "Ставате соколово јајце во кутијата за гнездење",
+  "falcon_nest_full": "Кутијата за гнездење е полна",
+  "falcon_nest_no_egg": "Немате соколово јајце",
+  "falcon_nest_not_yours": "Само градителот на оваа кутија за гнездење може да става јајца во неа"
+}

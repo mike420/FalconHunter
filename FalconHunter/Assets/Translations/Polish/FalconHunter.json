@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Sokół",
+  "item_falconegg": "Jajo sokoła",
+  "item_falconegg_desc": "Nakrapiane jajo. Włóż je do budki lęgowej dla sokołów, a wykluje się oswojony sokół.",
+  "falcon_call_arm": "Przywołujesz sokoła na rękę",
+  "falcon_perched": "Sokół na twojej ręce",
+  "falcon_dismount": "Zdejmij",
+  "falcon_hunt": "Poluj",
+  "falcon_hunt_go": "Twój sokół wzlatuje na polowanie",
+  "falcon_hunt_none": "Twój sokół nie znalazł zdobyczy",
+  "falcon_hunt_kill": "Twój sokół upolował zdobycz",
+  "falcon_arm": "Na rękę",
+  "falcon_hatching": "Wykluwanie",
+  "falcon_hold": "Przytrzymaj",
+  "falcon_nesting_box": "Budka lęgowa dla sokołów",
+  "falcon_nesting_box_description": "Budka lęgowa dla sokołów. Włóż do niej do trzech sokolich jaj, aby się wykluły.",
+  "falcon_nest_eggs": "Jaja",
+  "falcon_nest_place": "Włóż jajo",
+  "falcon_nest_placed": "Wkładasz sokole jajo do budki lęgowej",
+  "falcon_nest_full": "Budka lęgowa jest pełna",
+  "falcon_nest_no_egg": "Nie masz sokolego jaja",
+  "falcon_nest_not_yours": "Tylko budowniczy tej budki lęgowej może wkładać do niej jaja"
+}

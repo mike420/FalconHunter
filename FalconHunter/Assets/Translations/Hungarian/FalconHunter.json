@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Sólyom",
+  "item_falconegg": "Sólyomtojás",
+  "item_falconegg_desc": "Pettyes tojás. Helyezd egy sólyom-fészekodúba, és egy szelídített sólyom kel ki belőle.",
+  "falcon_call_arm": "Odahívod a sólymodat a karodra",
+  "falcon_perched": "Sólyom a karodon",
+  "falcon_dismount": "Leszállít",
+  "falcon_hunt": "Vadászat",
+  "falcon_hunt_go": "A sólymod vadászni indul",
+  "falcon_hunt_none": "A sólymod nem talált zsákmányt",
+  "falcon_hunt_kill": "A sólymod zsákmányt ejtett",
+  "falcon_arm": "Karra",
+  "falcon_hatching": "Kelés",
+  "falcon_hold": "Tartsd",
+  "falcon_nesting_box": "Sólyom-fészekodú",
+  "falcon_nesting_box_description": "Fészekodú sólymok számára. Helyezz bele legfeljebb három sólyomtojást, hogy kikeljenek.",
+  "falcon_nest_eggs": "Tojások",
+  "falcon_nest_place": "Tojás behelyezése",
+  "falcon_nest_placed": "Egy sólyomtojást helyezel a fészekodúba",
+  "falcon_nest_full": "A fészekodú megtelt",
+  "falcon_nest_no_egg": "Nincs sólyomtojásod",
+  "falcon_nest_not_yours": "Csak a fészekodú építője helyezhet bele tojást"
+}

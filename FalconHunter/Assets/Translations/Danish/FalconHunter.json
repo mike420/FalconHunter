@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falk",
+  "item_falconegg": "Falkeæg",
+  "item_falconegg_desc": "Et plettet æg. Læg det i en redekasse til falke, og en tam falk vil klækkes.",
+  "falcon_call_arm": "Du kalder din falk til din arm",
+  "falcon_perched": "Falk på din arm",
+  "falcon_dismount": "Sæt af",
+  "falcon_hunt": "Jag",
+  "falcon_hunt_go": "Din falk letter for at jage",
+  "falcon_hunt_none": "Din falk fandt intet bytte",
+  "falcon_hunt_kill": "Din falk nedlagde et bytte",
+  "falcon_arm": "Til armen",
+  "falcon_hatching": "Udklækning",
+  "falcon_hold": "Hold",
+  "falcon_nesting_box": "Redekasse til falke",
+  "falcon_nesting_box_description": "En redekasse til falke. Læg op til tre falkeæg i den for at klække dem.",
+  "falcon_nest_eggs": "Æg",
+  "falcon_nest_place": "Læg æg",
+  "falcon_nest_placed": "Du lægger et falkeæg i redekassen",
+  "falcon_nest_full": "Redekassen er fuld",
+  "falcon_nest_no_egg": "Du har intet falkeæg",
+  "falcon_nest_not_yours": "Kun den, der byggede denne redekasse, kan lægge æg i den"
+}

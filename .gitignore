@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Machine-specific paths
+Environment.props
+
+# Release packages (publish to Thunderstore/Nexus instead)
+FalconHunter/ThunderStore/
+*.zip
+
+# Logs
+*.log
+
+# Third-party build tools
+libraries/

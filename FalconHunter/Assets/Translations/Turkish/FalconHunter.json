@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Şahin",
+  "item_falconegg": "Şahin yumurtası",
+  "item_falconegg_desc": "Benekli bir yumurta. Bir şahin yuva kutusuna koyun, evcilleştirilmiş bir şahin yavrusu çıkacaktır.",
+  "falcon_call_arm": "Şahinini koluna çağırıyorsun",
+  "falcon_perched": "Şahin kolunda tünemiş",
+  "falcon_dismount": "İndir",
+  "falcon_hunt": "Avla",
+  "falcon_hunt_go": "Şahinin avlanmak için havalandı",
+  "falcon_hunt_none": "Şahinin hiç av bulamadı",
+  "falcon_hunt_kill": "Şahinin bir av yakaladı",
+  "falcon_arm": "Kola",
+  "falcon_hatching": "Kuluçka",
+  "falcon_hold": "Basılı tut",
+  "falcon_nesting_box": "Şahin yuva kutusu",
+  "falcon_nesting_box_description": "Şahinler için bir yuva kutusu. Kuluçkaya yatırmak için içine en fazla üç şahin yumurtası koyun.",
+  "falcon_nest_eggs": "Yumurtalar",
+  "falcon_nest_place": "Yumurta koy",
+  "falcon_nest_placed": "Yuva kutusuna bir şahin yumurtası koydunuz",
+  "falcon_nest_full": "Yuva kutusu dolu",
+  "falcon_nest_no_egg": "Şahin yumurtanız yok",
+  "falcon_nest_not_yours": "Bu yuva kutusuna yalnızca onu inşa eden kişi yumurta koyabilir"
+}

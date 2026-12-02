@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Sokol",
+  "item_falconegg": "Sokolie vajce",
+  "item_falconegg_desc": "Škvrnité vajce. Vložte ho do hniezdnej búdky pre sokoly a vyliahne sa skrotený sokol.",
+  "falcon_call_arm": "Zavoláte sokola na ruku",
+  "falcon_perched": "Sokol na vašej ruke",
+  "falcon_dismount": "Zosaď",
+  "falcon_hunt": "Lov",
+  "falcon_hunt_go": "Váš sokol vzlieta na lov",
+  "falcon_hunt_none": "Váš sokol nenašiel žiadnu korisť",
+  "falcon_hunt_kill": "Váš sokol ulovil korisť",
+  "falcon_arm": "Na ruku",
+  "falcon_hatching": "Liahnutie",
+  "falcon_hold": "Podrž",
+  "falcon_nesting_box": "Hniezdna búdka pre sokoly",
+  "falcon_nesting_box_description": "Hniezdna búdka pre sokoly. Vložte do nej až tri sokolie vajcia a vyliahnu sa.",
+  "falcon_nest_eggs": "Vajcia",
+  "falcon_nest_place": "Vložiť vajce",
+  "falcon_nest_placed": "Vkladáte sokolie vajce do hniezdnej búdky",
+  "falcon_nest_full": "Hniezdna búdka je plná",
+  "falcon_nest_no_egg": "Nemáte sokolie vajce",
+  "falcon_nest_not_yours": "Vajcia do tejto hniezdnej búdky môže vkladať iba ten, kto ju postavil"
+}

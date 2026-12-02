@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Faucon",
+  "item_falconegg": "Œuf de faucon",
+  "item_falconegg_desc": "Un œuf moucheté. Posez-le dans un nichoir à faucons et il éclora en un faucon apprivoisé.",
+  "falcon_call_arm": "Vous appelez votre faucon sur votre bras",
+  "falcon_perched": "Faucon perché sur votre bras",
+  "falcon_dismount": "Descendre",
+  "falcon_hunt": "Chasser",
+  "falcon_hunt_go": "Votre faucon s'envole pour chasser",
+  "falcon_hunt_none": "Votre faucon n'a trouvé aucune proie",
+  "falcon_hunt_kill": "Votre faucon a abattu une proie",
+  "falcon_arm": "Sur le bras",
+  "falcon_hatching": "Éclosion",
+  "falcon_hold": "Maintenir",
+  "falcon_nesting_box": "Nichoir à faucons",
+  "falcon_nesting_box_description": "Un nichoir pour les faucons. Placez-y jusqu'à trois œufs de faucon pour les faire éclore.",
+  "falcon_nest_eggs": "Œufs",
+  "falcon_nest_place": "Placer un œuf",
+  "falcon_nest_placed": "Vous placez un œuf de faucon dans le nichoir",
+  "falcon_nest_full": "Le nichoir est plein",
+  "falcon_nest_no_egg": "Vous n'avez pas d'œuf de faucon",
+  "falcon_nest_not_yours": "Seul le constructeur de ce nichoir peut y placer des œufs"
+}

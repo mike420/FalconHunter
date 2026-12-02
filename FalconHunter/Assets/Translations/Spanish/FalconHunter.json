@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Halcón",
+  "item_falconegg": "Huevo de halcón",
+  "item_falconegg_desc": "Un huevo moteado. Colócalo en una caja nido para halcones y eclosionará un halcón domesticado.",
+  "falcon_call_arm": "Llamas a tu halcón a tu brazo",
+  "falcon_perched": "Halcón posado en tu brazo",
+  "falcon_dismount": "Desmontar",
+  "falcon_hunt": "Cazar",
+  "falcon_hunt_go": "Tu halcón alza el vuelo para cazar",
+  "falcon_hunt_none": "Tu halcón no encontró presas",
+  "falcon_hunt_kill": "Tu halcón abatió una presa",
+  "falcon_arm": "Al brazo",
+  "falcon_hatching": "Eclosionando",
+  "falcon_hold": "Mantener",
+  "falcon_nesting_box": "Caja nido para halcones",
+  "falcon_nesting_box_description": "Una caja nido para halcones. Coloca hasta tres huevos de halcón en ella para incubarlos.",
+  "falcon_nest_eggs": "Huevos",
+  "falcon_nest_place": "Colocar huevo",
+  "falcon_nest_placed": "Colocas un huevo de halcón en la caja nido",
+  "falcon_nest_full": "La caja nido está llena",
+  "falcon_nest_no_egg": "No tienes ningún huevo de halcón",
+  "falcon_nest_not_yours": "Solo quien construyó esta caja nido puede colocar huevos en ella"
+}

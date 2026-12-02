@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Sokol",
+  "item_falconegg": "Sokolovo jaje",
+  "item_falconegg_desc": "Pjegavo jaje. Stavite ga u kućicu za gniježđenje sokola i iz njega će se izleći pripitomljeni sokol.",
+  "falcon_call_arm": "Zoveš svog sokola na ruku",
+  "falcon_perched": "Sokol sjedi na tvojoj ruci",
+  "falcon_dismount": "Skini",
+  "falcon_hunt": "Lov",
+  "falcon_hunt_go": "Tvoj sokol polijeće u lov",
+  "falcon_hunt_none": "Tvoj sokol nije našao plijen",
+  "falcon_hunt_kill": "Tvoj sokol je ulovio plijen",
+  "falcon_arm": "Na ruku",
+  "falcon_hatching": "Izleganje",
+  "falcon_hold": "Drži",
+  "falcon_nesting_box": "Kućica za gniježđenje sokola",
+  "falcon_nesting_box_description": "Kućica za gniježđenje sokola. Stavite u nju do tri sokolova jaja da se izlegu.",
+  "falcon_nest_eggs": "Jaja",
+  "falcon_nest_place": "Stavi jaje",
+  "falcon_nest_placed": "Stavljate sokolovo jaje u kućicu za gniježđenje",
+  "falcon_nest_full": "Kućica za gniježđenje je puna",
+  "falcon_nest_no_egg": "Nemate sokolovo jaje",
+  "falcon_nest_not_yours": "Samo graditelj ove kućice za gniježđenje može u nju stavljati jaja"
+}

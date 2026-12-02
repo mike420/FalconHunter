@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "猎鹰",
+  "item_falconegg": "猎鹰蛋",
+  "item_falconegg_desc": "一枚带斑点的蛋。放进猎鹰巢箱里，它会孵化出一只驯服的猎鹰。",
+  "falcon_call_arm": "你召唤猎鹰到手臂上",
+  "falcon_perched": "猎鹰栖息在你的手臂上",
+  "falcon_dismount": "下肩",
+  "falcon_hunt": "狩猎",
+  "falcon_hunt_go": "你的猎鹰出发去狩猎了",
+  "falcon_hunt_none": "你的猎鹰没有找到猎物",
+  "falcon_hunt_kill": "你的猎鹰捕获了猎物",
+  "falcon_arm": "上手臂",
+  "falcon_hatching": "孵化中",
+  "falcon_hold": "长按",
+  "falcon_nesting_box": "猎鹰巢箱",
+  "falcon_nesting_box_description": "供猎鹰使用的巢箱。最多可放入三枚猎鹰蛋进行孵化。",
+  "falcon_nest_eggs": "蛋",
+  "falcon_nest_place": "放入蛋",
+  "falcon_nest_placed": "你将一枚猎鹰蛋放入了巢箱",
+  "falcon_nest_full": "巢箱已满",
+  "falcon_nest_no_egg": "你没有猎鹰蛋",
+  "falcon_nest_not_yours": "只有建造此巢箱的人才能在其中放蛋"
+}

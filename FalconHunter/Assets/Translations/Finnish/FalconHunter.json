@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Haukka",
+  "item_falconegg": "Haukan muna",
+  "item_falconegg_desc": "Täplikäs muna. Aseta se haukan pesälaatikkoon, niin siitä kuoriutuu kesy haukka.",
+  "falcon_call_arm": "Kutsut haukkasi käsivarrellesi",
+  "falcon_perched": "Haukka käsivarrellasi",
+  "falcon_dismount": "Laske alas",
+  "falcon_hunt": "Metsästä",
+  "falcon_hunt_go": "Haukkasi lähtee metsästämään",
+  "falcon_hunt_none": "Haukkasi ei löytänyt saalista",
+  "falcon_hunt_kill": "Haukkasi sai saaliin",
+  "falcon_arm": "Käsivarrelle",
+  "falcon_hatching": "Kuoriutuminen",
+  "falcon_hold": "Pidä",
+  "falcon_nesting_box": "Haukan pesälaatikko",
+  "falcon_nesting_box_description": "Pesälaatikko haukoille. Aseta siihen enintään kolme haukanmunaa haudottavaksi.",
+  "falcon_nest_eggs": "Munat",
+  "falcon_nest_place": "Aseta muna",
+  "falcon_nest_placed": "Asetat haukanmunan pesälaatikkoon",
+  "falcon_nest_full": "Pesälaatikko on täynnä",
+  "falcon_nest_no_egg": "Sinulla ei ole haukanmunaa",
+  "falcon_nest_not_yours": "Vain tämän pesälaatikon rakentaja voi asettaa siihen munia"
+}

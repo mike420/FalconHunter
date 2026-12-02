@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falcão",
+  "item_falconegg": "Ovo de falcão",
+  "item_falconegg_desc": "Um ovo salpicado. Coloque-o em uma caixa-ninho de falcão e um falcão domesticado nascerá.",
+  "falcon_call_arm": "Você chama seu falcão para o braço",
+  "falcon_perched": "Falcão empoleirado no seu braço",
+  "falcon_dismount": "Desmontar",
+  "falcon_hunt": "Caçar",
+  "falcon_hunt_go": "Seu falcão levanta voo para caçar",
+  "falcon_hunt_none": "Seu falcão não encontrou presas",
+  "falcon_hunt_kill": "Seu falcão abateu uma presa",
+  "falcon_arm": "Pro braço",
+  "falcon_hatching": "Chocando",
+  "falcon_hold": "Segurar",
+  "falcon_nesting_box": "Caixa-ninho de falcão",
+  "falcon_nesting_box_description": "Uma caixa-ninho para falcões. Coloque até três ovos de falcão nela para chocá-los.",
+  "falcon_nest_eggs": "Ovos",
+  "falcon_nest_place": "Colocar ovo",
+  "falcon_nest_placed": "Você coloca um ovo de falcão na caixa-ninho",
+  "falcon_nest_full": "A caixa-ninho está cheia",
+  "falcon_nest_no_egg": "Você não tem um ovo de falcão",
+  "falcon_nest_not_yours": "Somente quem construiu esta caixa-ninho pode colocar ovos nela"
+}

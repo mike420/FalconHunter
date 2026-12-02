@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "Falke",
+  "item_falconegg": "Falkenei",
+  "item_falconegg_desc": "Ein gesprenkeltes Ei. Lege es in einen Falken-Nistkasten und ein gezähmter Falke wird schlüpfen.",
+  "falcon_call_arm": "Du rufst deinen Falken auf deinen Arm",
+  "falcon_perched": "Falke sitzt auf deinem Arm",
+  "falcon_dismount": "Absteigen",
+  "falcon_hunt": "Jagen",
+  "falcon_hunt_go": "Dein Falke fliegt los, um zu jagen",
+  "falcon_hunt_none": "Dein Falke hat keine Beute gefunden",
+  "falcon_hunt_kill": "Dein Falke hat Beute geschlagen",
+  "falcon_arm": "Auf den Arm",
+  "falcon_hatching": "Schlüpft",
+  "falcon_hold": "Halten",
+  "falcon_nesting_box": "Falken-Nistkasten",
+  "falcon_nesting_box_description": "Ein Nistkasten für Falken. Lege bis zu drei Falkeneier hinein, um sie auszubrüten.",
+  "falcon_nest_eggs": "Eier",
+  "falcon_nest_place": "Ei hineinlegen",
+  "falcon_nest_placed": "Du legst ein Falkenei in den Nistkasten",
+  "falcon_nest_full": "Der Nistkasten ist voll",
+  "falcon_nest_no_egg": "Du hast kein Falkenei",
+  "falcon_nest_not_yours": "Nur der Erbauer dieses Nistkastens kann Eier hineinlegen"
+}

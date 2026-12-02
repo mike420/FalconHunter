@@ -1,0 +1,23 @@
+{
+  "enemy_falcon": "ハヤブサ",
+  "item_falconegg": "ハヤブサの卵",
+  "item_falconegg_desc": "斑点のある卵。ハヤブサの巣箱に置くと、手懐けられたハヤブサが孵ります。",
+  "falcon_call_arm": "ハヤブサを腕に呼ぶ",
+  "falcon_perched": "ハヤブサが腕に止まっている",
+  "falcon_dismount": "降ろす",
+  "falcon_hunt": "狩り",
+  "falcon_hunt_go": "ハヤブサが狩りに飛び立った",
+  "falcon_hunt_none": "ハヤブサは獲物を見つけられなかった",
+  "falcon_hunt_kill": "ハヤブサが獲物を仕留めた",
+  "falcon_arm": "腕へ",
+  "falcon_hatching": "孵化中",
+  "falcon_hold": "長押し",
+  "falcon_nesting_box": "ハヤブサの巣箱",
+  "falcon_nesting_box_description": "ハヤブサ用の巣箱。ハヤブサの卵を最大3個入れて孵化させます。",
+  "falcon_nest_eggs": "卵",
+  "falcon_nest_place": "卵を置く",
+  "falcon_nest_placed": "ハヤブサの卵を巣箱に置きました",
+  "falcon_nest_full": "巣箱はいっぱいです",
+  "falcon_nest_no_egg": "ハヤブサの卵を持っていません",
+  "falcon_nest_not_yours": "この巣箱に卵を置けるのは、建てた人だけです"
+}
