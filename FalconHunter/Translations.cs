@@ -14,8 +14,6 @@ namespace FalconHunter
 {
     internal static class Translations
     {
-        public static readonly string[] Shipped = { "English", "Russian", "German", "Chinese", "Portuguese_Brazilian", "Spanish", "French", "Polish", "Turkish" };
-
         private static readonly Dictionary<string, Dictionary<string, string>> Languages = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         private static Dictionary<string, string> _builtIn = new Dictionary<string, string>();
         // The languages built into the mod (its resources translations/<Language>/<Mod>.json): parsed, and as written

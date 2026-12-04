@@ -642,10 +642,7 @@ public class ShoulderFalcon : MonoBehaviour
 		}
 		else
 		{
-			Vector3 vector = ((localPlayer != null) ? (localPlayer.transform.position + localPlayer.transform.right * 1.5f) : (base.transform.position + Vector3.right * 1.5f));
-			float y = ((ZoneSystem.instance != null) ? ZoneSystem.instance.GetGroundHeight(vector) : 0f);
-			vector.y = y;
-			m_dismountTargetPos = vector;
+			m_dismountTargetPos = (localPlayer != null) ? HopDownSpot(localPlayer.transform.position, localPlayer.transform.right) : HopDownSpot(base.transform.position, Vector3.right);
 		}
 		m_dismountTransitionTimer = 0f;
 		m_dismountTransition = true;
@@ -660,6 +657,25 @@ public class ShoulderFalcon : MonoBehaviour
 			}
 		}
 		Jotunn.Logger.LogDebug("[Shoulder] Dismount transition: " + (m_dismountToFlight ? "TAKEOFF" : "HOP"));
+	}
+
+	private static int s_groundMask;
+
+	private static int GroundMask => s_groundMask != 0 ? s_groundMask : (s_groundMask = LayerMask.GetMask("Default", "static_solid", "terrain", "piece", "vehicle"));
+
+	// Where it hops down to: beside the player (their right, else their left), on whatever is under it there (a floor,
+	// a ship's deck, the ground), else at the player's own feet. Not the terrain's height, which is under any floor, at the
+	// bottom of the sea, or far below a dungeon.
+	private static Vector3 HopDownSpot(Vector3 feet, Vector3 right)
+	{
+		foreach (Vector3 side in new[] { right * 1.5f, -right * 1.5f })
+		{
+			if (Physics.Raycast(feet + side + Vector3.up * 1.5f, Vector3.down, out RaycastHit hit, 3f, GroundMask, QueryTriggerInteraction.Ignore))
+			{
+				return hit.point;
+			}
+		}
+		return feet;
 	}
 
 	private void UpdateDismountTransition()

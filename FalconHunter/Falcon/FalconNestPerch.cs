@@ -1,16 +1,30 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FalconHunter;
 
 /// <summary>
 /// A falcon that hatched onto a nesting box's perch sits there, held still and facing out of the box, until a player
-/// calls it (the Mount Key: tap to hunt, hold for the arm; or the Use key, to follow). Which box and perch it is on is
-/// saved with the falcon, so every game shows it there, and it is still there after the world is loaded again.
+/// calls it (the Mount Key: tap to hunt, hold for the arm; or the Use key, to follow). Which box (by where the box
+/// stands) and perch it is on is saved with the falcon, so every game shows it there, and it is still there after the
+/// world is loaded again. (Not by the box's ZDOID: the game numbers every object anew each time the world loads.)
 /// </summary>
 public class FalconNestPerch : MonoBehaviour
 {
-	private const string ZDO_NEST = "FH_perch_nest";
+	private const string ZDO_PERCHED = "FH_perched";
+	private const string ZDO_NEST_POS = "FH_perch_nest_pos";
 	private const string ZDO_PERCH = "FH_perch_index";
+
+	// The box is the nesting box standing this close to the saved spot
+	private const float NestMatchDistance = 0.3f;
+
+	// How often it looks for its box while the box isn't found, and how many looks in a row without the box in the
+	// game's data before the box counts as gone (that data can arrive a moment after the falcon's, as the world loads)
+	private const float NestSearchInterval = 1f;
+	private const int NestMissingChecks = 3;
+
+	private static int s_nestPrefabHash;
+	private static readonly List<ZDO> s_sectorZdos = new List<ZDO>();
 
 	private ZNetView m_nview;
 	private Character m_character;
@@ -21,6 +35,11 @@ public class FalconNestPerch : MonoBehaviour
 
 	// Held on the perch in this game
 	private bool m_holding;
+
+	// Its box, once found loaded in this game
+	private FalconNestBox m_nest;
+	private float m_nextNestSearch;
+	private int m_nestMissing;
 
 	private void Awake()
 	{
@@ -38,14 +57,17 @@ public class FalconNestPerch : MonoBehaviour
 	}
 
 	/// <summary>Sits the falcon (just hatched, in the game running it) on this box's perch.</summary>
-	internal void PerchOn(ZDOID nest, int perch)
+	internal void PerchOn(FalconNestBox nest, int perch)
 	{
-		if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
+		if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner() || nest == null)
 		{
 			return;
 		}
-		m_nview.GetZDO().Set(ZDO_NEST, nest);
+		m_nview.GetZDO().Set(ZDO_PERCHED, value: true);
+		m_nview.GetZDO().Set(ZDO_NEST_POS, nest.transform.position);
 		m_nview.GetZDO().Set(ZDO_PERCH, perch);
+		m_nest = nest;
+		m_nestMissing = 0;
 		Hold(FindPerch(out Transform box), box);
 	}
 
@@ -56,9 +78,11 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			return;
 		}
-		if (m_nview.IsOwner() && m_nview.GetZDO().GetZDOID(ZDO_NEST) != ZDOID.None)
+		m_nest = null;
+		m_nestMissing = 0;
+		if (m_nview.IsOwner() && m_nview.GetZDO().GetBool(ZDO_PERCHED))
 		{
-			m_nview.GetZDO().Set(ZDO_NEST, ZDOID.None);
+			m_nview.GetZDO().Set(ZDO_PERCHED, value: false);
 			Jotunn.Logger.LogDebug("[NestPerch] " + name + " off the perch");
 		}
 		LetGo();
@@ -67,7 +91,7 @@ public class FalconNestPerch : MonoBehaviour
 	/// <summary>Sitting on a nesting box's perch.</summary>
 	internal bool IsPerched()
 	{
-		return m_nview != null && m_nview.IsValid() && m_nview.GetZDO().GetZDOID(ZDO_NEST) != ZDOID.None;
+		return m_nview != null && m_nview.IsValid() && m_nview.GetZDO().GetBool(ZDO_PERCHED);
 	}
 
 	private void Update()
@@ -94,7 +118,7 @@ public class FalconNestPerch : MonoBehaviour
 			return;
 		}
 		Transform perch = FindPerch(out Transform box);
-		if (perch == null && box == null && !NestExists())
+		if (box == null && m_nestMissing >= NestMissingChecks)
 		{
 			// Its box was destroyed: the game running it lets it go
 			Release();
@@ -104,10 +128,53 @@ public class FalconNestPerch : MonoBehaviour
 		Hold(perch, box);
 	}
 
-	private bool NestExists()
+	// Its box, if it is loaded in this game. While it isn't, the game's data for the box's zone is searched (at most once
+	// a NestSearchInterval) for a nesting box at the saved spot: found, it is waited for; not found, that counts toward
+	// the box being gone.
+	private FalconNestBox GetNest()
 	{
-		ZDOID nestId = m_nview.GetZDO().GetZDOID(ZDO_NEST);
-		return nestId != ZDOID.None && ZDOMan.instance != null && ZDOMan.instance.GetZDO(nestId) != null;
+		if (m_nest != null)
+		{
+			return m_nest;
+		}
+		if (Time.time < m_nextNestSearch || ZDOMan.instance == null || ZNetScene.instance == null)
+		{
+			return null;
+		}
+		m_nextNestSearch = Time.time + NestSearchInterval;
+		ZDO nestZdo = FindNestZDO();
+		if (nestZdo == null)
+		{
+			m_nestMissing++;
+			return null;
+		}
+		m_nestMissing = 0;
+		ZNetView nestView = ZNetScene.instance.FindInstance(nestZdo);
+		m_nest = nestView != null ? nestView.GetComponent<FalconNestBox>() : null;
+		return m_nest;
+	}
+
+	// The nesting box standing at the saved spot, in the game's data for its zone (null: none there)
+	private ZDO FindNestZDO()
+	{
+		if (s_nestPrefabHash == 0)
+		{
+			s_nestPrefabHash = AddPrefabs.NestBoxName.GetStableHashCode();
+		}
+		Vector3 nestPosition = m_nview.GetZDO().GetVec3(ZDO_NEST_POS, Vector3.zero);
+		s_sectorZdos.Clear();
+		ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(nestPosition), new SimulationDistance(0, 0), s_sectorZdos);
+		ZDO found = null;
+		foreach (ZDO zdo in s_sectorZdos)
+		{
+			if (zdo != null && zdo.GetPrefab() == s_nestPrefabHash && (zdo.GetPosition() - nestPosition).sqrMagnitude < NestMatchDistance * NestMatchDistance)
+			{
+				found = zdo;
+				break;
+			}
+		}
+		s_sectorZdos.Clear();
+		return found;
 	}
 
 	// Kept exactly on the perch after anything else has moved it this frame
@@ -126,9 +193,7 @@ public class FalconNestPerch : MonoBehaviour
 	private Transform FindPerch(out Transform box)
 	{
 		box = null;
-		ZDOID nestId = m_nview.GetZDO().GetZDOID(ZDO_NEST);
-		GameObject nestObject = nestId != ZDOID.None ? ZNetScene.instance?.FindInstance(nestId) : null;
-		FalconNestBox nest = nestObject != null ? nestObject.GetComponent<FalconNestBox>() : null;
+		FalconNestBox nest = GetNest();
 		if (nest == null)
 		{
 			return null;

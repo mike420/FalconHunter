@@ -394,7 +394,7 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable
 		if (perch != null && perched != null)
 		{
 			// It waits on the perch until a player calls it
-			perched.PerchOn(m_nview.GetZDO().m_uid, perchIndex);
+			perched.PerchOn(this, perchIndex);
 		}
 		else if (tameable != null)
 		{
