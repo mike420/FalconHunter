@@ -2,7 +2,7 @@
 
 A Valheim mod: tameable falcons that follow you, circle overhead, land on your raised arm and hunt for you.
 
-The player-facing description, features and settings are in [FalconHunter/Package/README.md](FalconHunter/Package/README.md), which is also the Thunderstore page.
+The player-facing description, features and settings are in [FalconHunter/Package/README.md](FalconHunter/Package/README.md), which is also the Hexium page.
 
 ## Requirements
 
