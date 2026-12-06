@@ -97,6 +97,12 @@ public class FalconFlightBehavior : MonoBehaviour
 	// The game's own chance a flying creature lands when its time in the air is up (wild falcons: never, see
 	// ManageFlightSuppression; put back once tamed)
 	private float m_wildChanceToLand = -1f;
+	// A wild falcon down by food it can't get to (in a building, up on something) gives up on food after this long on
+	// the ground, and doesn't look for any for WildFoodIgnoreTime, so it isn't kept down
+	private const float WildFoodGroundTimeout = 20f;
+	private const float WildFoodIgnoreTime = 60f;
+	private float m_wildFoodGroundTime;
+	private float m_wildFoodIgnoreUntil;
 
 	private float m_wildSpeed, m_wildWalkSpeed, m_wildRunSpeed, m_wildFlySlowSpeed, m_wildFlyFastSpeed, m_wildFlyTurnSpeed, m_wildAcceleration;
 
@@ -232,7 +238,9 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	// A wild falcon in the air that spots food on the ground (while hungry and not wary of anyone) flies down to it,
 	// lands beside it and walks over to eat it, as the game's own eating only finds food a few metres away
-	private const float FoodSpotRange = 20f;
+	private const float FoodSpotRange = 40f;
+	// A tamed one following its player looks this far (and only for food near the player: TamedFoodLeash)
+	private const float TamedFoodSpotRange = 20f;
 	private const float FoodSpotInterval = 2f;
 	// Seconds it tries to get down to the food before it gives up
 	private const float FoodDiveTimeout = 15f;
@@ -949,7 +957,10 @@ public class FalconFlightBehavior : MonoBehaviour
 				text = $"taming in progress ({num * 100f:F0}%)";
 			}
 		}
-		if (!flag && m_monsterAI.m_consumeItems != null && m_monsterAI.m_consumeItems.Count > 0)
+		// Food by it keeps it down only when it landed for it: hungry, on the ground, and not given up on food (eaten its
+		// fill, it flies off, whatever food is left lying there)
+		bool foodWanted = !flag && !IsCharacterFlying() && Time.time >= m_wildFoodIgnoreUntil && (component == null || component.IsHungry());
+		if (foodWanted && m_monsterAI.m_consumeItems != null && m_monsterAI.m_consumeItems.Count > 0)
 		{
 			float radius = m_monsterAI.m_consumeRange * 2f;
 			int mask = LayerMask.GetMask("item");
@@ -980,6 +991,19 @@ public class FalconFlightBehavior : MonoBehaviour
 					break;
 				}
 			}
+			// Down by food that long without eating it: it can't get to it
+			m_wildFoodGroundTime = flag ? m_wildFoodGroundTime + FlightSuppressionCheckInterval : 0f;
+			if (m_wildFoodGroundTime > WildFoodGroundTimeout)
+			{
+				Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + ": can't get to the food by it, gives up on food for a while");
+				m_wildFoodGroundTime = 0f;
+				m_wildFoodIgnoreUntil = Time.time + WildFoodIgnoreTime;
+				flag = false;
+			}
+		}
+		else
+		{
+			m_wildFoodGroundTime = 0f;
 		}
 		if (flag && !m_flightSuppressed)
 		{
@@ -1075,11 +1099,11 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 		m_foodSpotTimer = FoodSpotInterval;
 		Tameable tameable = GetComponent<Tameable>();
-		if (tameable != null && !tameable.IsHungry())
+		if ((tameable != null && !tameable.IsHungry()) || Time.time < m_wildFoodIgnoreUntil)
 		{
 			return;
 		}
-		m_foodTarget = FindFoodFromAir();
+		m_foodTarget = FindFoodFromAir(FoodSpotRange);
 		m_foodDiveTime = 0f;
 		if (m_foodTarget != null)
 		{
@@ -1087,14 +1111,14 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 	}
 
-	// The nearest food it eats lying within FoodSpotRange across the ground (at any height below it)
-	private ItemDrop FindFoodFromAir(HashSet<ItemDrop> skip = null)
+	// The nearest food it eats lying within range across the ground (at any height below it)
+	private ItemDrop FindFoodFromAir(float range, HashSet<ItemDrop> skip = null)
 	{
 		Vector3 position = base.transform.position;
 		float altitude = (ZoneSystem.instance != null) ? Mathf.Max(0f, position.y - ZoneSystem.instance.GetGroundHeight(position)) : 0f;
-		Collider[] colliders = Physics.OverlapSphere(position, Mathf.Sqrt(FoodSpotRange * FoodSpotRange + altitude * altitude) + 1f, LayerMask.GetMask("item"));
+		Collider[] colliders = Physics.OverlapSphere(position, Mathf.Sqrt(range * range + altitude * altitude) + 1f, LayerMask.GetMask("item"));
 		ItemDrop nearest = null;
-		float nearestDistance = FoodSpotRange;
+		float nearestDistance = range;
 		foreach (Collider collider in colliders)
 		{
 			ItemDrop item = (collider.attachedRigidbody != null) ? collider.attachedRigidbody.GetComponent<ItemDrop>() : null;
@@ -1331,7 +1355,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			m_mealSpotTimer = FoodSpotInterval;
 			m_mealIgnored.RemoveWhere(item => item == null);
-			ItemDrop food = FindFoodFromAir(m_mealIgnored);
+			ItemDrop food = FindFoodFromAir(TamedFoodSpotRange, m_mealIgnored);
 			food = (food != null && Vector3.Distance(food.transform.position, player.transform.position) <= TamedFoodLeash) ? food : null;
 			if (food != m_mealTarget)
 			{

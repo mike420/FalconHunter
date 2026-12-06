@@ -417,13 +417,13 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable, IFalconPerc
 		return m_perches != null && index >= 0 && index < m_perches.Length ? m_perches[index] : null;
 	}
 
-	/// <summary>A falcon on one of its perches faces out of the box (away from its middle).</summary>
 	/// <summary>A falcon stands right on the perch point.</summary>
 	public Vector3 PerchPosition(Transform perch)
 	{
 		return perch.position;
 	}
 
+	/// <summary>A falcon on one of its perches faces out of the box (away from its middle).</summary>
 	public Quaternion PerchFacing(Transform perch)
 	{
 		Vector3 outward = perch.position - transform.position;
