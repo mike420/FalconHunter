@@ -14,6 +14,9 @@ internal interface IFalconPerchHolder
 
 	/// <summary>Which way a falcon sitting on this perch faces.</summary>
 	Quaternion PerchFacing(Transform perch);
+
+	/// <summary>Where a falcon sitting on this perch stands (its feet).</summary>
+	Vector3 PerchPosition(Transform perch);
 }
 
 /// <summary>
@@ -24,6 +27,10 @@ internal interface IFalconPerchHolder
 public class FalconAviary : MonoBehaviour, IFalconPerchHolder
 {
 	private const string PerchPrefix = "perch_point_";
+
+	// How far above its perch point, and in front of it (the way it faces), a falcon stands on the bar (metres)
+	private const float PerchRaise = 0.02f;
+	private const float PerchForward = 0.05f;
 
 	// The aviaries loaded in this game
 	private static readonly List<FalconAviary> s_instances = new List<FalconAviary>();
@@ -74,12 +81,21 @@ public class FalconAviary : MonoBehaviour, IFalconPerchHolder
 		return forward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(forward.normalized, Vector3.up) : transform.rotation;
 	}
 
+	/// <summary>
+	/// On the bar, not in it: the perch point lifted <see cref="PerchRaise"/> and moved <see cref="PerchForward"/> the way
+	/// the falcon faces (at the points themselves its feet sank into the bar, and it sat behind it).
+	/// </summary>
+	public Vector3 PerchPosition(Transform perch)
+	{
+		return perch.position + Vector3.up * PerchRaise + PerchFacing(perch) * Vector3.forward * PerchForward;
+	}
+
 	// Its first perch (in number order) no falcon is on (none: -1)
 	private int FreePerch()
 	{
 		for (int i = 0; i < m_perches.Length; i++)
 		{
-			if (m_perches[i] != null && !FalconNestBox.IsTaken(m_perches[i].position))
+			if (m_perches[i] != null && !FalconNestBox.IsTaken(PerchPosition(m_perches[i])))
 			{
 				return i;
 			}

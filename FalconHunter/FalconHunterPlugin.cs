@@ -50,6 +50,7 @@ public class FalconHunterPlugin : BaseUnityPlugin
 
 		harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PluginGUID);
 
+		FalconListCommand.AddCommand();
 		FalconPerchTuner.AddCommand();
 	}
 

@@ -79,6 +79,7 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			return;
 		}
+		EnsureTamed();
 		m_nview.GetZDO().Set(ZDO_PERCHED, value: true);
 		m_nview.GetZDO().Set(ZDO_NEST_POS, nest.transform.position);
 		m_nview.GetZDO().Set(ZDO_PERCH, perch);
@@ -86,6 +87,29 @@ public class FalconNestPerch : MonoBehaviour
 		m_nest = nest;
 		m_nestMissing = 0;
 		Hold(FindPerch(out IFalconPerchHolder box), box);
+	}
+
+	/// <summary>
+	/// A falcon on a perch is tamed (in the game running it): one hatched there, one set down off the arm, and any found
+	/// on a perch wild (as a world from an older version can have). Without the game's tamed message or count: only the
+	/// saved state, as taming would set it.
+	/// </summary>
+	internal void EnsureTamed()
+	{
+		if (m_character == null || m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner() || m_character.IsTamed())
+		{
+			return;
+		}
+		if (m_ai != null)
+		{
+			m_ai.MakeTame();
+		}
+		if (!m_character.m_tamed)
+		{
+			m_character.m_tamed = true;
+			m_nview.GetZDO().Set(ZDOVars.s_tamed, value: true);
+		}
+		Jotunn.Logger.LogDebug("[NestPerch] " + name + " tamed (hatched, or found wild on a perch)");
 	}
 
 	/// <summary>Off the perch (called by a player, in the game running it): free to move again.</summary>
@@ -141,6 +165,7 @@ public class FalconNestPerch : MonoBehaviour
 			Release();
 			return;
 		}
+		EnsureTamed();
 		// (Its box not loaded yet, as the world loads: held where it is, which is where it was saved, on the perch)
 		Hold(perch, box);
 		EatWhilePerched();
@@ -392,7 +417,7 @@ public class FalconNestPerch : MonoBehaviour
 	// On the perch, facing the way its piece says
 	private void Place(Transform perch, IFalconPerchHolder box)
 	{
-		transform.SetPositionAndRotation(perch.position, box.PerchFacing(perch));
+		transform.SetPositionAndRotation(box.PerchPosition(perch), box.PerchFacing(perch));
 	}
 
 	// Free again (unless it has just gone onto someone's arm, which holds it its own way)

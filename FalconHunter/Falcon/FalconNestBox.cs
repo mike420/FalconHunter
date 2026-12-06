@@ -391,6 +391,9 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable, IFalconPerc
 		Tameable tameable = falcon.GetComponent<Tameable>();
 		tameable?.Tame();
 		FalconNestPerch perched = falcon.GetComponent<FalconNestPerch>();
+		// A hatchling is tamed, on a perch or (none free) on the ground: made sure of here, as the game's taming above
+		// doesn't when it can't (no MonsterAI found yet, or the falcon counted tamed already)
+		perched?.EnsureTamed();
 		if (perch != null && perched != null)
 		{
 			// It waits on the perch until a player calls it
@@ -415,6 +418,12 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable, IFalconPerc
 	}
 
 	/// <summary>A falcon on one of its perches faces out of the box (away from its middle).</summary>
+	/// <summary>A falcon stands right on the perch point.</summary>
+	public Vector3 PerchPosition(Transform perch)
+	{
+		return perch.position;
+	}
+
 	public Quaternion PerchFacing(Transform perch)
 	{
 		Vector3 outward = perch.position - transform.position;

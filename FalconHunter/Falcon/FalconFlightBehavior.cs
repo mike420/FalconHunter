@@ -94,6 +94,9 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	// The prefab's own speeds, put back if it stops being tamed
 	private bool m_wildSpeedsSaved;
+	// The game's own chance a flying creature lands when its time in the air is up (wild falcons: never, see
+	// ManageFlightSuppression; put back once tamed)
+	private float m_wildChanceToLand = -1f;
 
 	private float m_wildSpeed, m_wildWalkSpeed, m_wildRunSpeed, m_wildFlySlowSpeed, m_wildFlyFastSpeed, m_wildFlyTurnSpeed, m_wildAcceleration;
 
@@ -894,6 +897,10 @@ public class FalconFlightBehavior : MonoBehaviour
 				m_character.m_flyTurnSpeed = 12f;
 				m_character.m_acceleration = 3f;
 				m_maxFlightSpeed = Mathf.Lerp(m_character.m_flySlowSpeed, m_character.m_flyFastSpeed, 0.25f);
+				if (m_wildChanceToLand >= 0f)
+				{
+					m_monsterAI.m_chanceToLand = m_wildChanceToLand;
+				}
 				Jotunn.Logger.LogDebug($"[FalconFlight] {base.gameObject.name}: TAMED! Speeds boosted (ground={TamedGroundSpeed}/{TamedGroundRunSpeed}, fly=7/14, turn=12, accel=3, maxFlight={m_maxFlightSpeed:F1})");
 			}
 			if (m_isInFollowFlight)
@@ -934,7 +941,9 @@ public class FalconFlightBehavior : MonoBehaviour
 		if (component != null)
 		{
 			float num = Mathf.Clamp01(component.GetTameness());
-			if (num > 0f)
+			// Only while it is being tamed (fed, so not hungry): one part tamed that is hungry again flies off to
+			// look for food, rather than waiting on the ground
+			if (num > 0f && !component.IsHungry())
 			{
 				flag = true;
 				text = $"taming in progress ({num * 100f:F0}%)";
@@ -984,6 +993,34 @@ public class FalconFlightBehavior : MonoBehaviour
 			m_flightSuppressed = false;
 			Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + ": Flight RESTORED - no food nearby, not fleeing");
 		}
+		KeepWildFalconAirborne();
+	}
+
+	/// <summary>
+	/// A wild falcon lives in the air: it comes down only for food (landing by it, see ManageWildFoodSpotting, and kept
+	/// down while there is food by it or it is being tamed). The game's own landing when its time in the air is up is
+	/// switched off, and one on the ground with nothing to eat (fed, landed in an older version, or loaded on the
+	/// ground) takes off again.
+	/// </summary>
+	private void KeepWildFalconAirborne()
+	{
+		if (m_wildChanceToLand < 0f)
+		{
+			m_wildChanceToLand = m_monsterAI.m_chanceToLand;
+		}
+		m_monsterAI.m_chanceToLand = 0f;
+		if (m_flightSuppressed || IsCharacterFlying() || m_character.IsDead() || m_character.InAttack() || m_character.IsStaggering())
+		{
+			return;
+		}
+		FalconNestPerch perch = GetComponent<FalconNestPerch>();
+		if (perch != null && perch.IsPerched())
+		{
+			return;
+		}
+		m_monsterAI.m_randomFly = true;
+		m_character.TakeOff();
+		Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + ": wild and nothing to eat here: taking off");
 	}
 
 	private void ManageConsumeForFlight()
