@@ -50,8 +50,6 @@ public class FalconHunterPlugin : BaseUnityPlugin
 
 		harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PluginGUID);
 
-		FalconListCommand.AddCommand();
-		FalconPerchTuner.AddCommand();
 	}
 
 	private void LoadFalcons()
@@ -75,12 +73,6 @@ public class FalconHunterPlugin : BaseUnityPlugin
 		Translations.Tick();
 		ShoulderFalcon.TickInput();
 		FalconHud.Tick();
-		FalconPerchTuner.Tick();
-	}
-
-	private void OnGUI()
-	{
-		FalconPerchTuner.OnGUI();
 	}
 
 	private void OnDestroy()

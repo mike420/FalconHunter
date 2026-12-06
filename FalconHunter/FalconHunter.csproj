@@ -63,8 +63,6 @@
     <Compile Include="Falcon\FalconNames.cs" />
     <Compile Include="Falcon\FalconNestBox.cs" />
     <Compile Include="Falcon\FalconNestPerch.cs" />
-    <Compile Include="Falcon\FalconListCommand.cs" />
-    <Compile Include="Falcon\FalconPerchTuner.cs" />
     <Compile Include="Falcon\FalconryGlove.cs" />
     <Compile Include="Falcon\FalconWeather.cs" />
     <Compile Include="Falcon\ShoulderFalcon.cs" />

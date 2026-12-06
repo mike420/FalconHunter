@@ -115,19 +115,6 @@ public class ShoulderFalcon : MonoBehaviour
 
 	public bool IsOnShoulder => m_onShoulder;
 
-	// Whether any falcon sits on your own arm (for the perch editor)
-	internal static bool AnyOnArm()
-	{
-		foreach (ShoulderFalcon falcon in s_instances)
-		{
-			if (falcon != null && falcon.m_onShoulder)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	// Seen on another player's arm (this client doesn't move it)
 	public bool IsOnOtherPlayersArm => m_remoteOnShoulder;
 
@@ -1064,7 +1051,7 @@ public class ShoulderFalcon : MonoBehaviour
 	}
 
 	// Turned sideways on the fist, facing to the player's right, across the chest (-90: out to the left, away from the body)
-	internal static float PerchYaw = 90f;
+	internal const float PerchYaw = 90f;
 
 	private static Quaternion PerchRotation(Player player)
 	{

@@ -14,18 +14,17 @@ public class FalconArm : MonoBehaviour
 	private static readonly Vector3 UpperArmDirection = new Vector3(0.3f, -0.85f, 0.3f);
 	private static readonly Vector3 ForearmDirection = new Vector3(-0.15f, 0.15f, 1f);
 
-	// (Fields, not constants: the perch editor, FalconPerchTuner, changes them in game.)
 	// The falcon's feet: on the back of the hand, this share of the way from the wrist to the middle finger's knuckle
 	// (measured along the hand itself, so they stay on it however the wrist bends), and this far up from the bones'
 	// line (below it: its toes curl round the hand). 5 cm along the forearm from the wrist left it at the wrist.
-	internal static float PerchAlongHand = 0.95f;
-	internal static float PerchAbove = 0.035f;
+	internal const float PerchAlongHand = 0.95f;
+	internal const float PerchAbove = 0.035f;
 	// Without the finger bone: this far along the forearm's line from the wrist
-	internal static float PerchAlongForearm = 0.075f;
+	internal const float PerchAlongForearm = 0.075f;
 	// And this much further forward, the way the player faces, so the falcon sits over the fist rather than back on the arm
-	internal static float PerchForward = -0.005f;
+	internal const float PerchForward = -0.005f;
 	// And this much to the player's right (less than 0: to their left)
-	internal static float PerchSide = 0.055f;
+	internal const float PerchSide = 0.055f;
 
 	// Seconds to raise or lower the arm
 	private const float BlendTime = 0.3f;
