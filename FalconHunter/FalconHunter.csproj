@@ -52,6 +52,7 @@
     <Compile Include="MainConfig.cs" />
     <Compile Include="Translations.cs" />
     <Compile Include="Falcon\FalconArm.cs" />
+    <Compile Include="Falcon\FalconAviary.cs" />
     <Compile Include="Falcon\FalconEggInWater.cs" />
     <Compile Include="Falcon\FalconFlightBehavior.cs" />
     <Compile Include="Falcon\FalconHud.cs" />
@@ -62,11 +63,13 @@
     <Compile Include="Falcon\FalconNames.cs" />
     <Compile Include="Falcon\FalconNestBox.cs" />
     <Compile Include="Falcon\FalconNestPerch.cs" />
+    <Compile Include="Falcon\FalconPerchTuner.cs" />
     <Compile Include="Falcon\FalconryGlove.cs" />
     <Compile Include="Falcon\FalconWeather.cs" />
     <Compile Include="Falcon\ShoulderFalcon.cs" />
     <Compile Include="Patches\Character_ApplyDamage_FalconDefend.cs" />
     <Compile Include="Patches\Character_UpdateMotion_FalconFixes.cs" />
+    <Compile Include="Patches\Falcon_Healing.cs" />
     <Compile Include="Patches\Humanoid_Awake_FalconFaction.cs" />
     <Compile Include="Patches\Humanoid_Awake_FalconHealth.cs" />
     <Compile Include="Patches\ItemDrop_Awake_FalconEgg.cs" />
@@ -76,6 +79,7 @@
     <Compile Include="Patches\Tameable_Awake_FalconTaming.cs" />
     <Compile Include="Patches\Tameable_GetHoverText_ShoulderHint.cs" />
     <Compile Include="Patches\Trader_Start_FalconEgg.cs" />
+    <Compile Include="Patches\ZSFX_Play_FalconVolume.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\ModSettings\*.cs">

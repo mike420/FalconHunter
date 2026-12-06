@@ -42,8 +42,12 @@ internal static class Tameable_GetHoverText_ShoulderHint
 			return;
 		}
 		string key = "[<color=yellow><b>" + ShoulderFalcon.GetKeyDisplayName() + "</b></color>]";
-		// Tap: hunt; hold: set down from the arm, or call to it
-		string hold = component2.IsOnShoulder ? "$falcon_dismount" : "$falcon_arm";
-		__result = __result + "\n" + key + " " + Localization.instance.Localize("$falcon_hunt") + "  |  " + Localization.instance.Localize("$falcon_hold") + " " + key + " " + Localization.instance.Localize(hold);
+		// Tap: hunt; hold: set down from the arm, or call to it (only with a falconry glove on)
+		__result = __result + "\n" + key + " " + Localization.instance.Localize("$falcon_hunt");
+		if (component2.IsOnShoulder || FalconryGlove.IsWorn(Player.m_localPlayer))
+		{
+			string hold = component2.IsOnShoulder ? "$falcon_dismount" : "$falcon_arm";
+			__result = __result + "  |  " + Localization.instance.Localize("$falcon_hold") + " " + key + " " + Localization.instance.Localize(hold);
+		}
 	}
 }

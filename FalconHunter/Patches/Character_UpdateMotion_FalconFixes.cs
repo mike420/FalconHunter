@@ -6,12 +6,13 @@ namespace FalconHunter;
 [HarmonyPatch(typeof(Character), "UpdateMotion")]
 internal static class Character_UpdateMotion_FalconFixes
 {
+	// Runs for every creature, every physics step: what isn't a falcon is let through on cheap checks alone
 	private static bool Prefix(Character __instance)
 	{
 		if (FalconFlightBehavior.IsInFollowFlight(__instance))
 		{
-			ZNetView component = __instance.GetComponent<ZNetView>();
-			if (component != null && component.IsOwner())
+			ZNetView component = __instance.m_nview;
+			if (component != null && component.IsValid() && component.IsOwner())
 			{
 				// The game's own flying turns gravity off here, every physics step, because ZSyncTransform turns it back
 				// on (to what the prefab had) every frame. Skipping that motion, the falcon has to do it itself, or it
@@ -20,7 +21,7 @@ internal static class Character_UpdateMotion_FalconFixes
 				return false;
 			}
 		}
-		if (__instance.m_flying && !__instance.IsTamed() && __instance.gameObject.name.StartsWith("FH_Falcon"))
+		if (__instance.m_flying && FalconFlightBehavior.IsFalcon(__instance) && !__instance.IsTamed())
 		{
 			// Going down to food it spotted: straight there, ignoring the AI's wandering and the altitude limits
 			FalconFlightBehavior flight = __instance.GetComponent<FalconFlightBehavior>();

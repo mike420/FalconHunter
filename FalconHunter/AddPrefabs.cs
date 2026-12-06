@@ -18,6 +18,7 @@ internal static class AddPrefabs
 	internal const string FalconName = "FH_Falcon";
 	internal const string EggName = "FH_FalconEgg";
 	internal const string NestBoxName = "FH_Nest_Box";
+	internal const string AviaryName = "FH_Aviary";
 
 	// The game's taming hearts without their sound: taming the falcon is silent
 	internal const string SilentTamedEffectName = "FH_fx_creature_tamed_silent";
@@ -70,6 +71,11 @@ internal static class AddPrefabs
 				{
 					source.outputAudioMixerGroup = sfxMixer;
 				}
+				// Named for its volume setting
+				foreach (ZSFX sound in prefab.GetComponentsInChildren<ZSFX>(true))
+				{
+					sound.gameObject.AddComponent<FalconSoundVolume>().m_sound = name;
+				}
 				PrefabManager.Instance.AddPrefab(prefab);
 			}
 		}
@@ -77,6 +83,7 @@ internal static class AddPrefabs
 		AddSilentTamedEffect();
 		AddEgg();
 		AddNestBox();
+		AddAviary();
 		// (Made from Megingjord and fitted to the player model, which are loaded by now)
 		FalconryGlove.Add(s_bundle);
 		AddFalcon();
@@ -185,6 +192,42 @@ internal static class AddPrefabs
 			{
 				new RequirementConfig { Item = "Wood", Amount = 10, Recover = true },
 				new RequirementConfig { Item = "Stone", Amount = 4, Recover = true }
+			}
+		}));
+	}
+
+	// (Being tried out: no settings yet)
+	private static void AddAviary()
+	{
+		GameObject prefab = LoadPrefab(AviaryName);
+		if (prefab == null)
+		{
+			return;
+		}
+
+		// Its perches, where falcons set down off the arm go
+		if (prefab.GetComponent<FalconAviary>() == null)
+		{
+			prefab.AddComponent<FalconAviary>();
+		}
+
+		// The game's wood sounds: hammered together, hit and broken
+		prefab.GetComponent<Piece>().m_placeEffect = GameEffects("sfx_build_hammer_wood");
+		WearNTear wear = prefab.GetComponent<WearNTear>();
+		if (wear != null)
+		{
+			wear.m_destroyedEffect = GameEffects("sfx_wood_break");
+			wear.m_hitEffect = GameEffects("sfx_wood_hit");
+		}
+
+		PieceManager.Instance.AddPiece(new CustomPiece(prefab, fixReference: true, new PieceConfig
+		{
+			PieceTable = PieceTables.Hammer,
+			Category = PieceCategories.Misc,
+			CraftingStation = CraftingStations.Workbench,
+			Requirements = new[]
+			{
+				new RequirementConfig { Item = "Wood", Amount = 10, Recover = true }
 			}
 		}));
 	}

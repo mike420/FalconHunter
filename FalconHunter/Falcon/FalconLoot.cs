@@ -11,6 +11,8 @@ namespace FalconHunter;
 /// them with it; every other game sees them move with the falcon. Delivered, they go into the player's inventory (when
 /// the player is this game's and there is room) or drop at the player's feet. Anything that stops the carrying (the
 /// falcon dies, is unloaded, or is run by another game now) lets the items fall where they are, so nothing is ever lost.
+/// While held the items aren't drawn, so the falcon doesn't look laden: the game running the falcon hides them and lists
+/// them in the falcon's saved data, and every other game hides the items listed there.
 /// <see cref="FalconFlightBehavior"/> decides what to pick up and when to deliver.
 /// </summary>
 public class FalconLoot : MonoBehaviour
@@ -43,12 +45,32 @@ public class FalconLoot : MonoBehaviour
 	private const float DeliverAhead = 0.8f;
 	private const float DeliverHeight = 1f;
 
+	// An item not drawn while it is held: its renderers, and which of them were drawn before
+	private sealed class Hidden
+	{
+		public Renderer[] Renderers;
+		public bool[] Enabled;
+	}
+
+	// The held items, saved on the falcon by the game running it ("user:id" of each, ';' between), for every game to hide
+	private static readonly int CarriedKey = "FH_LootCarried".GetStableHashCode();
+
 	// Every falcon's loot, so two falcons never go for the same item
 	private static readonly List<FalconLoot> s_all = new List<FalconLoot>();
 
 	private readonly List<Carried> m_items = new List<Carried>();
 
 	private ZNetView m_nview;
+
+	// The items this game hides for this falcon: its own held ones, or those another game's falcon lists as held
+	private readonly Dictionary<ZDOID, Hidden> m_hidden = new Dictionary<ZDOID, Hidden>();
+	// Running the falcon (since when this game began to): the list last saved, and whether the held items changed since
+	private bool m_owner;
+	private string m_published;
+	private bool m_dirty;
+	// Not running it: the list last read, and the items in it
+	private string m_seen;
+	private readonly List<ZDOID> m_listed = new List<ZDOID>();
 
 	/// <summary>Holding at least one item.</summary>
 	internal bool IsCarrying
@@ -139,16 +161,44 @@ public class FalconLoot : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (m_items.Count == 0)
-		{
-			return;
-		}
-		// Run by another game now (it knows nothing of the items): they fall
-		if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
+		if (m_nview == null || !m_nview.IsValid())
 		{
 			ReleaseAll();
+			ShowAll();
 			return;
 		}
+		// Run by another game now (it knows nothing of the items): they fall; the items that game lists as held are hidden
+		if (!m_nview.IsOwner())
+		{
+			m_owner = false;
+			if (m_items.Count > 0)
+			{
+				ReleaseAll();
+			}
+			HideListed();
+			return;
+		}
+		// Run by this game from now: what another game listed (and this one hid) fell when that game let go; the saved list
+		// is written again, as it may still name them (that game gone while carrying, or a list saved with the world)
+		if (!m_owner)
+		{
+			m_owner = true;
+			// (Only those: any this game holds already stay hidden)
+			foreach (ZDOID id in m_listed)
+			{
+				Show(id);
+			}
+			m_seen = null;
+			m_listed.Clear();
+			m_published = null;
+			m_dirty = true;
+		}
+		Carry();
+		Publish();
+	}
+
+	private void Carry()
+	{
 		int index = 0;
 		for (int i = m_items.Count - 1; i >= 0; i--)
 		{
@@ -157,6 +207,7 @@ public class FalconLoot : MonoBehaviour
 			{
 				// Picked up meanwhile (by a player), or gone
 				m_items.RemoveAt(i);
+				m_dirty = true;
 				continue;
 			}
 			if (!carried.Held)
@@ -182,6 +233,7 @@ public class FalconLoot : MonoBehaviour
 				// Taken over by another game (a player there picking it up): theirs now
 				Unfreeze(carried);
 				m_items.RemoveAt(i);
+				m_dirty = true;
 				continue;
 			}
 		}
@@ -202,10 +254,12 @@ public class FalconLoot : MonoBehaviour
 		}
 	}
 
-	// Held still: no physics, no collisions, no floating
-	private static void Hold(Carried carried)
+	// Held still and not drawn: no physics, no collisions, no floating
+	private void Hold(Carried carried)
 	{
 		carried.Held = true;
+		Hide(carried.View.GetZDO().m_uid, carried.Item.gameObject);
+		m_dirty = true;
 		if (carried.Body != null)
 		{
 			if (!carried.Body.isKinematic)
@@ -231,14 +285,19 @@ public class FalconLoot : MonoBehaviour
 		Jotunn.Logger.LogDebug("[FalconLoot] picked up " + carried.Item.name);
 	}
 
-	// Free again: physics, collisions and floating as they were
-	private static void Unfreeze(Carried carried)
+	// Free again: drawn, and physics, collisions and floating as they were
+	private void Unfreeze(Carried carried)
 	{
 		if (!carried.Held || carried.Item == null)
 		{
 			return;
 		}
 		carried.Held = false;
+		m_dirty = true;
+		if (carried.View != null && carried.View.IsValid())
+		{
+			Show(carried.View.GetZDO().m_uid);
+		}
 		if (carried.Colliders != null)
 		{
 			for (int i = 0; i < carried.Colliders.Length; i++)
@@ -268,7 +327,132 @@ public class FalconLoot : MonoBehaviour
 		{
 			Unfreeze(carried);
 		}
-		m_items.Clear();
+		if (m_items.Count > 0)
+		{
+			m_items.Clear();
+			m_dirty = true;
+		}
+		if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
+		{
+			Publish();
+		}
+	}
+
+	// Saves the held items on the falcon, when they changed, for every other game to hide
+	private void Publish()
+	{
+		if (!m_dirty)
+		{
+			return;
+		}
+		m_dirty = false;
+		StringBuilder list = new StringBuilder();
+		foreach (Carried carried in m_items)
+		{
+			if (carried.Held && carried.Item != null && carried.View != null && carried.View.IsValid())
+			{
+				ZDOID id = carried.View.GetZDO().m_uid;
+				if (list.Length > 0)
+				{
+					list.Append(';');
+				}
+				list.Append(id.UserID).Append(':').Append(id.ID);
+			}
+		}
+		string text = list.ToString();
+		if (text != m_published)
+		{
+			m_published = text;
+			m_nview.GetZDO().Set(CarriedKey, text);
+		}
+	}
+
+	// Another game runs the falcon: hides the items it lists as held (those not loaded here yet as soon as they are), and
+	// shows again those it no longer lists
+	private void HideListed()
+	{
+		string text = m_nview.GetZDO().GetString(CarriedKey);
+		if (text != m_seen)
+		{
+			m_seen = text;
+			m_listed.Clear();
+			foreach (string entry in text.Split(';'))
+			{
+				string[] parts = entry.Split(':');
+				if (parts.Length == 2 && long.TryParse(parts[0], out long user) && uint.TryParse(parts[1], out uint id))
+				{
+					m_listed.Add(new ZDOID(user, id));
+				}
+			}
+			List<ZDOID> gone = new List<ZDOID>();
+			foreach (ZDOID id in m_hidden.Keys)
+			{
+				if (!m_listed.Contains(id))
+				{
+					gone.Add(id);
+				}
+			}
+			foreach (ZDOID id in gone)
+			{
+				Show(id);
+			}
+		}
+		if (ZNetScene.instance == null)
+		{
+			return;
+		}
+		foreach (ZDOID id in m_listed)
+		{
+			if (!m_hidden.ContainsKey(id))
+			{
+				GameObject item = ZNetScene.instance.FindInstance(id);
+				if (item != null)
+				{
+					Hide(id, item);
+				}
+			}
+		}
+	}
+
+	private void Hide(ZDOID id, GameObject item)
+	{
+		if (m_hidden.ContainsKey(id))
+		{
+			return;
+		}
+		Renderer[] renderers = item.GetComponentsInChildren<Renderer>(true);
+		bool[] enabled = new bool[renderers.Length];
+		for (int i = 0; i < renderers.Length; i++)
+		{
+			enabled[i] = renderers[i].enabled;
+			renderers[i].enabled = false;
+		}
+		m_hidden[id] = new Hidden { Renderers = renderers, Enabled = enabled };
+	}
+
+	private void Show(ZDOID id)
+	{
+		if (!m_hidden.TryGetValue(id, out Hidden hidden))
+		{
+			return;
+		}
+		m_hidden.Remove(id);
+		for (int i = 0; i < hidden.Renderers.Length; i++)
+		{
+			// (Gone with the item, if a player picked it up)
+			if (hidden.Renderers[i] != null)
+			{
+				hidden.Renderers[i].enabled = hidden.Enabled[i];
+			}
+		}
+	}
+
+	private void ShowAll()
+	{
+		foreach (ZDOID id in new List<ZDOID>(m_hidden.Keys))
+		{
+			Show(id);
+		}
 	}
 
 	/// <summary>
@@ -315,7 +499,15 @@ public class FalconLoot : MonoBehaviour
 			}
 			amounts[name] += stack;
 		}
-		m_items.Clear();
+		if (m_items.Count > 0)
+		{
+			m_items.Clear();
+			m_dirty = true;
+		}
+		if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
+		{
+			Publish();
+		}
 		if (order.Count == 0)
 		{
 			return null;
@@ -345,5 +537,9 @@ public class FalconLoot : MonoBehaviour
 	{
 		s_all.Remove(this);
 		ReleaseAll();
+		// (Those another game's falcon held: the falcon is gone from here, so they are drawn again)
+		ShowAll();
+		m_seen = null;
+		m_listed.Clear();
 	}
 }

@@ -13,7 +13,9 @@ public class FalconFlightBehavior : MonoBehaviour
 		Approaching,
 		Orbiting,
 		Landing,
-		Hunting
+		Hunting,
+		// Hungry: flying down to food it saw near the player (ManageTamedFeeding)
+		Feeding
 	}
 
 	private enum HuntPhase
@@ -42,7 +44,8 @@ public class FalconFlightBehavior : MonoBehaviour
 		Hunting,
 		Retrieving,
 		Returning,
-		Defending
+		Defending,
+		Eating
 	}
 
 	private static readonly HashSet<Character> s_followFlightCharacters = new HashSet<Character>();
@@ -104,8 +107,6 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	private float m_orbitAngle;
 
-	private float m_playerStillTimer;
-
 	private float m_landingSpiral;
 
 	private bool m_summonedLanding;
@@ -123,8 +124,6 @@ public class FalconFlightBehavior : MonoBehaviour
 	private const float OrbitAltitudeSweep = 2.5f;
 
 	private const float OrbitAltitudeSweepSpeed = 0.18f;
-
-	private const float PlayerStillThreshold = 12f;
 
 	private const float LandingSpiralDuration = 4f;
 
@@ -243,6 +242,20 @@ public class FalconFlightBehavior : MonoBehaviour
 	private float m_foodSpotTimer;
 	private float m_foodDiveTime;
 
+	// A tamed falcon that is hungry eats too: food it sees within this distance of the player it follows, it flies down to
+	// (or walks to, when it is beside it on the ground), and it stays on the ground until it has eaten
+	private const float TamedFoodLeash = 25f;
+	// Seconds it waits beside food on the ground for the game's AI to eat it, before it gives that food up
+	private const float MealGroundTimeout = 20f;
+	private ItemDrop m_mealTarget;
+	// Food it gave up on (couldn't get to it): passed over until it is no longer hungry
+	private readonly HashSet<ItemDrop> m_mealIgnored = new HashSet<ItemDrop>();
+	private float m_mealGroundTime;
+	private float m_mealSpotTimer;
+	private float m_mealTime;
+	private bool m_eating;
+	private Tameable m_tameable;
+
 	private static string[] RequiredFoodItems => AddPrefabs.FoodItemNames;
 
 	public static bool IsInFollowFlight(Character character)
@@ -250,9 +263,35 @@ public class FalconFlightBehavior : MonoBehaviour
 		return character != null && s_followFlightCharacters.Contains(character);
 	}
 
+	// Every falcon loaded in this game (from its Awake to its OnDestroy, so on an arm too), for the checks that run for
+	// every creature, every frame: a set lookup in place of reading the object's name, which makes a new string each time
+	private static readonly HashSet<Character> s_falcons = new HashSet<Character>();
+
+	/// <summary>Whether this creature is a falcon (loaded in this game).</summary>
+	internal static bool IsFalcon(Character character)
+	{
+		return character != null && s_falcons.Contains(character);
+	}
+
+	/// <summary>The falcons loaded in this game (not to be changed while it is gone through).</summary>
+	internal static HashSet<Character> AllFalcons => s_falcons;
+
+	private void OnDestroy()
+	{
+		if (m_character != null)
+		{
+			s_falcons.Remove(m_character);
+			s_followFlightCharacters.Remove(m_character);
+		}
+	}
+
 	private void Awake()
 	{
 		CacheReferences();
+		if (m_character != null)
+		{
+			s_falcons.Add(m_character);
+		}
 		if (m_nview != null)
 		{
 			m_nview.Register<bool>("RPC_CommandLand", RPC_CommandLand);
@@ -557,6 +596,10 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			state = m_defending ? FalconState.Defending : m_huntPhase == HuntPhase.Retrieving ? FalconState.Retrieving : m_huntPhase == HuntPhase.Delivering ? FalconState.Returning : FalconState.Hunting;
 		}
+		else if (m_followState == FollowFlightState.Feeding || m_eating)
+		{
+			state = FalconState.Eating;
+		}
 		else if (m_summonedLanding && m_followState == FollowFlightState.Landing)
 		{
 			// Called to the arm, or coming back to it after a hunt
@@ -768,6 +811,17 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 		case FollowFlightState.Hunting:
 			return ComputeHuntVelocity(position, flySlowSpeed, flyFastSpeed);
+		case FollowFlightState.Feeding:
+		{
+			if (m_mealTarget == null)
+			{
+				return Vector3.zero;
+			}
+			Vector3 toFood = m_mealTarget.transform.position + Vector3.up * FoodApproachHeight - base.transform.position;
+			float distance = toFood.magnitude;
+			float speed = Mathf.Lerp(1.5f, flySlowSpeed, Mathf.Clamp01(distance / 6f));
+			return (distance > 0.1f) ? (toFood.normalized * speed) : Vector3.zero;
+		}
 		default:
 			return Vector3.zero;
 		}
@@ -997,7 +1051,7 @@ public class FalconFlightBehavior : MonoBehaviour
 	}
 
 	// The nearest food it eats lying within FoodSpotRange across the ground (at any height below it)
-	private ItemDrop FindFoodFromAir()
+	private ItemDrop FindFoodFromAir(HashSet<ItemDrop> skip = null)
 	{
 		Vector3 position = base.transform.position;
 		float altitude = (ZoneSystem.instance != null) ? Mathf.Max(0f, position.y - ZoneSystem.instance.GetGroundHeight(position)) : 0f;
@@ -1007,7 +1061,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		foreach (Collider collider in colliders)
 		{
 			ItemDrop item = (collider.attachedRigidbody != null) ? collider.attachedRigidbody.GetComponent<ItemDrop>() : null;
-			if (item == null || !IsFood(item))
+			if (item == null || !IsFood(item) || (skip != null && skip.Contains(item)))
 			{
 				continue;
 			}
@@ -1061,6 +1115,8 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	private void ManageTamedFollowFlight()
 	{
+		// (Set again by ManageTamedFeeding each frame it is eating; cleared here as that isn't reached in every frame)
+		m_eating = false;
 		if (m_character == null || m_monsterAI == null || !m_character.IsTamed())
 		{
 			return;
@@ -1100,12 +1156,15 @@ public class FalconFlightBehavior : MonoBehaviour
 		if (!m_isInFollowFlight && m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
 		{
 			int num = m_nview.GetZDO().GetInt(ZDO_FLIGHT_MODE);
-			if (num == 1 && IsCharacterFlying())
+			// Taken over from another game while it flew: that game saved its flight mode (whether it flies isn't synced
+			// itself, so this game may not know it is in the air): it flies on, round the player, rather than dropping
+			if (num == 1)
 			{
 				Player followPlayer = GetFollowPlayer();
 				if (followPlayer != null)
 				{
 					Jotunn.Logger.LogDebug("[FalconFlight] Ownership recovery: ZDO flightMode=1, re-entering follow-flight orbit.");
+					m_character.m_flying = true;
 					m_followState = FollowFlightState.Grounded;
 					m_isInFollowFlight = false;
 					TransitionTo(FollowFlightState.Orbiting);
@@ -1125,6 +1184,10 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 		float num2 = Vector3.Distance(base.transform.position, followPlayer2.transform.position);
 		float magnitude = followPlayer2.GetVelocity().magnitude;
+		if (ManageTamedFeeding(followPlayer2, num2))
+		{
+			return;
+		}
 		if (m_followState != FollowFlightState.Hunting && m_followState != FollowFlightState.Landing)
 		{
 			TryAutoHunt(followPlayer2);
@@ -1133,17 +1196,11 @@ public class FalconFlightBehavior : MonoBehaviour
 				return;
 			}
 		}
-		if (magnitude < 0.3f)
-		{
-			m_playerStillTimer += Time.deltaTime;
-		}
-		else
-		{
-			m_playerStillTimer = 0f;
-		}
 		switch (m_followState)
 		{
 		case FollowFlightState.Grounded:
+			// A falcon following the player keeps to the air: on the ground only for a moment (just set down off the
+			// arm, or just landed from eating), then up again
 			if (m_followFlightTimer > 0f)
 			{
 				if (IsCharacterFlying())
@@ -1152,50 +1209,12 @@ public class FalconFlightBehavior : MonoBehaviour
 					m_monsterAI.m_randomFly = false;
 				}
 				m_followFlightTimer -= Time.deltaTime;
-				if (!(m_followFlightTimer <= 0f))
-				{
-					break;
-				}
-				if (m_playerStillTimer > 2f)
-				{
-					m_followFlightTimer = 1f;
-					break;
-				}
-				m_monsterAI.m_randomFly = true;
-				m_followFlightTimer = UnityEngine.Random.Range(3f, 6f);
-				float num3 = ((num2 > 8f) ? 0.7f : 0.5f);
-				if (UnityEngine.Random.value < num3)
-				{
-					TransitionTo(FollowFlightState.Orbiting);
-					m_character.m_flying = true;
-					InitOrbit(followPlayer2);
-				}
 				break;
 			}
-			if (IsCharacterFlying())
-			{
-				TransitionTo(FollowFlightState.Orbiting);
-				InitOrbit(followPlayer2);
-				break;
-			}
-			if (num2 > 12f)
-			{
-				TransitionTo(FollowFlightState.Approaching);
-				m_character.m_flying = true;
-				break;
-			}
-			m_followFlightTimer -= Time.deltaTime;
-			if (m_followFlightTimer <= 0f)
-			{
-				m_followFlightTimer = UnityEngine.Random.Range(3f, 6f);
-				float num4 = ((num2 > 8f) ? 0.7f : 0.5f);
-				if (UnityEngine.Random.value < num4)
-				{
-					TransitionTo(FollowFlightState.Orbiting);
-					m_character.m_flying = true;
-					InitOrbit(followPlayer2);
-				}
-			}
+			m_monsterAI.m_randomFly = true;
+			m_character.m_flying = true;
+			InitOrbit(followPlayer2);
+			TransitionTo((num2 > 12f) ? FollowFlightState.Approaching : FollowFlightState.Orbiting);
 			break;
 		case FollowFlightState.Approaching:
 			if (num2 < 15f)
@@ -1205,7 +1224,8 @@ public class FalconFlightBehavior : MonoBehaviour
 			}
 			break;
 		case FollowFlightState.Orbiting:
-			if (m_playerStillTimer > PlayerStillThreshold)
+			// It only comes down when called to the arm (called while it was on the ground: it took off first)
+			if (m_summonedLanding)
 			{
 				TransitionTo(FollowFlightState.Landing);
 				m_landingSpiral = 0f;
@@ -1238,6 +1258,123 @@ public class FalconFlightBehavior : MonoBehaviour
 			}
 			break;
 		}
+	}
+
+	/// <summary>
+	/// A hungry tamed falcon following the player eats food it sees near them: it flies down to it and lands, and on the
+	/// ground the game's own AI walks it over to eat. True while it is busy with that (nothing else is done this frame).
+	/// A hunt, or a call to the arm, comes first.
+	/// </summary>
+	private bool ManageTamedFeeding(Player player, float playerDistance)
+	{
+		if (m_followState == FollowFlightState.Hunting || m_summonedLanding)
+		{
+			m_mealTarget = null;
+			return false;
+		}
+		if (m_tameable == null)
+		{
+			m_tameable = GetComponent<Tameable>();
+		}
+		bool hungry = m_tameable != null && m_tameable.IsHungry();
+		if (m_followState == FollowFlightState.Feeding)
+		{
+			UpdateFeedingFlight(player, playerDistance, hungry);
+			return true;
+		}
+		if (!hungry)
+		{
+			m_mealTarget = null;
+			m_mealIgnored.Clear();
+			m_mealGroundTime = 0f;
+			return false;
+		}
+		m_mealSpotTimer -= Time.deltaTime;
+		if (m_mealSpotTimer <= 0f)
+		{
+			m_mealSpotTimer = FoodSpotInterval;
+			m_mealIgnored.RemoveWhere(item => item == null);
+			ItemDrop food = FindFoodFromAir(m_mealIgnored);
+			food = (food != null && Vector3.Distance(food.transform.position, player.transform.position) <= TamedFoodLeash) ? food : null;
+			if (food != m_mealTarget)
+			{
+				m_mealGroundTime = 0f;
+			}
+			m_mealTarget = food;
+		}
+		if (!IsFood(m_mealTarget))
+		{
+			m_mealTarget = null;
+			m_mealGroundTime = 0f;
+			return false;
+		}
+		// Within the game's own food search: on the ground, its AI walks over and eats it
+		if (m_followState == FollowFlightState.Grounded && !IsCharacterFlying() && Vector3.Distance(base.transform.position, m_mealTarget.transform.position) <= m_monsterAI.m_consumeSearchRange)
+		{
+			m_mealGroundTime += Time.deltaTime;
+			if (m_mealGroundTime > MealGroundTimeout)
+			{
+				GiveUpMeal("couldn't get to it on the ground");
+				return false;
+			}
+			// It doesn't take off until then
+			m_monsterAI.m_randomFly = false;
+			m_eating = true;
+			return true;
+		}
+		m_mealTime = 0f;
+		bool wasGrounded = m_followState == FollowFlightState.Grounded;
+		TransitionTo(FollowFlightState.Feeding);
+		if (wasGrounded)
+		{
+			m_character.m_flying = true;
+		}
+		Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + $": hungry, flying down to {m_mealTarget.name} {Vector3.Distance(base.transform.position, m_mealTarget.transform.position):F1}m away");
+		return true;
+	}
+
+	// Flying down to the food: lands beside it, or gives up (gone, eaten by another, too long, or the player too far away)
+	private void UpdateFeedingFlight(Player player, float playerDistance, bool hungry)
+	{
+		m_mealTime += Time.deltaTime;
+		if (!hungry || !IsFood(m_mealTarget) || m_mealTime > FoodDiveTimeout || playerDistance > TamedFoodLeash * 1.5f)
+		{
+			if (m_mealTime > FoodDiveTimeout)
+			{
+				GiveUpMeal("couldn't get down to it");
+			}
+			m_mealTarget = null;
+			m_mealSpotTimer = FoodSpotInterval;
+			TransitionTo(FollowFlightState.Orbiting);
+			InitOrbit(player);
+			return;
+		}
+		Vector3 position = base.transform.position;
+		Vector3 food = m_mealTarget.transform.position;
+		float ground = (ZoneSystem.instance != null) ? ZoneSystem.instance.GetGroundHeight(position) : food.y;
+		if (Utils.DistanceXZ(position, food) < FoodLandDistance && position.y - Mathf.Max(ground, food.y) < FoodLandHeight)
+		{
+			// (Kept on the ground by ManageTamedFeeding until it has eaten)
+			TransitionTo(FollowFlightState.Grounded);
+			m_character.m_flying = false;
+			m_monsterAI.m_randomFly = false;
+			m_followFlightTimer = UnityEngine.Random.Range(3f, 6f);
+			m_mealSpotTimer = 0f;
+			m_mealGroundTime = 0f;
+			Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + ": landed by food (" + m_mealTarget.name + ")");
+		}
+	}
+
+	// Food it couldn't get to: passed over from now on (until it has eaten), so it doesn't keep trying for it
+	private void GiveUpMeal(string why)
+	{
+		if (m_mealTarget != null)
+		{
+			m_mealIgnored.Add(m_mealTarget);
+			Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + ": gave up on " + m_mealTarget.name + " (" + why + ")");
+		}
+		m_mealTarget = null;
+		m_mealGroundTime = 0f;
 	}
 
 	private void TransitionTo(FollowFlightState newState)
@@ -1376,6 +1513,17 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_orbitAngle = Mathf.Atan2(base.transform.position.x - player.transform.position.x, base.transform.position.z - player.transform.position.z);
 		m_swoopTimer = 9f + UnityEngine.Random.Range(0f, 9f);
 		m_swoopPhase = 0f;
+	}
+
+	/// <summary>The call to the arm no longer stands (the falconry glove was taken off): it flies round the player again.</summary>
+	internal void CancelArmCall(Player player)
+	{
+		m_summonedLanding = false;
+		if (m_followState == FollowFlightState.Landing && player != null)
+		{
+			TransitionTo(FollowFlightState.Orbiting);
+			InitOrbit(player);
+		}
 	}
 
 	public void SuppressTakeoff(float duration)
@@ -1587,7 +1735,7 @@ public class FalconFlightBehavior : MonoBehaviour
 	internal bool IsDefendTarget(Character target, Player player)
 	{
 		return target != null && player != null && target != m_character && !target.IsDead() && !target.IsPlayer() && !target.IsTamed()
-			&& !target.gameObject.name.StartsWith(AddPrefabs.FalconName) && Vector3.Distance(target.transform.position, player.transform.position) <= HuntRange();
+			&& !IsFalcon(target) && Vector3.Distance(target.transform.position, player.transform.position) <= HuntRange();
 	}
 
 	private void UpdateHunt(Player player)
@@ -1975,11 +2123,14 @@ public class FalconFlightBehavior : MonoBehaviour
 		float bestDistance = float.MaxValue;
 		foreach (Character c in Character.GetAllCharacters())
 		{
-			if (c == null || (c == m_huntGaveUpOn && Time.time < m_huntGaveUpUntil) || c.IsDead() || c.IsTamed() || !MainConfig.IsPrey(Utils.GetPrefabName(c.gameObject)))
+			// (Cheapest first: the distance, then whether it is tamed (its saved data), and its prefab name, which makes new
+			// strings, last, so only for those near the player)
+			if (c == null || (c == m_huntGaveUpOn && Time.time < m_huntGaveUpUntil) || c.IsPlayer() || c.IsDead()
+				|| Vector3.Distance(c.transform.position, player.transform.position) > range)
 			{
 				continue;
 			}
-			if (Vector3.Distance(c.transform.position, player.transform.position) > range)
+			if (c.IsTamed() || !MainConfig.IsPrey(Utils.GetPrefabName(c.gameObject)))
 			{
 				continue;
 			}

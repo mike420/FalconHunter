@@ -33,6 +33,8 @@ public class FalconHunterPlugin : BaseUnityPlugin
 		MagicMike.ModSettings.ModSettings.Init(this);
 
 		Config.Save();
+		// Saved on every change from here on, so a setting changed in any config editor (Configuration Manager, ...) is kept
+		Config.SaveOnConfigSet = true;
 
 		// Translations are only shown on clients (a dedicated server has no graphics device)
 		if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -47,6 +49,8 @@ public class FalconHunterPlugin : BaseUnityPlugin
 		}
 
 		harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PluginGUID);
+
+		FalconPerchTuner.AddCommand();
 	}
 
 	private void LoadFalcons()
@@ -70,6 +74,12 @@ public class FalconHunterPlugin : BaseUnityPlugin
 		Translations.Tick();
 		ShoulderFalcon.TickInput();
 		FalconHud.Tick();
+		FalconPerchTuner.Tick();
+	}
+
+	private void OnGUI()
+	{
+		FalconPerchTuner.OnGUI();
 	}
 
 	private void OnDestroy()

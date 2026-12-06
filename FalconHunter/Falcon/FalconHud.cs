@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BepInEx.Configuration;
 using MagicMike.ModSettings;
 using TMPro;
 using UnityEngine;
@@ -12,7 +13,8 @@ namespace FalconHunter;
 /// hides with it, and built again when the game makes a new HUD (each time a world is loaded). Reads only what every
 /// game sees (the falcons' saved data), so it shows falcons run by another player's game too. While the Escape menu is
 /// open (the mouse cursor shows) it can be dragged with the left mouse button; where it is let go is saved to the
-/// Position X and Position Y settings.
+/// Position X and Position Y settings. Until then (both settings below 0, as they start) it sits under the minimap. It is
+/// always as wide as the minimap: it is laid out for the game's own minimap, 200 across, and scaled to the real one.
 /// </summary>
 internal static class FalconHud
 {
@@ -26,9 +28,14 @@ internal static class FalconHud
 	}
 
 	private const int MaxRows = 4;
-	private const float Width = 280f;
+	// Laid out for the game's minimap frame, 200 across; the whole panel is then scaled to the minimap's real width
+	private const float Width = 200f;
 	private const float RowHeight = 38f;
 	private const float RowGap = 4f;
+	// Under the minimap: this far below its frame
+	private const float GapUnderMap = 52f;
+	// The game's minimap frame, from the screen's top right corner, for when the minimap isn't there
+	private const float MapMargin = 40f;
 	private const float RefreshInterval = 0.25f;
 
 	// Distance shown from this far away
@@ -105,14 +112,15 @@ internal static class FalconHud
 		rect.offsetMax = new Vector2(0f, -index * (RowHeight + RowGap));
 
 		Row row = new Row { Root = back.gameObject };
-		row.Name = Widgets.Label(back.transform, "", 15f, NameColor, TextAlignmentOptions.MidlineLeft, bold: true);
-		Widgets.Place(row.Name.gameObject, new Vector2(0f, 0.4f), new Vector2(0.52f, 1f), new Vector2(8f, 0f), new Vector2(0f, -2f));
-		row.State = Widgets.Label(back.transform, "", 13f, StateColor, TextAlignmentOptions.MidlineRight);
-		Widgets.Place(row.State.gameObject, new Vector2(0.52f, 0.4f), new Vector2(1f, 1f), new Vector2(4f, 0f), new Vector2(-8f, -2f));
+		// One line of name and level (left) and what it is doing (right), and under it a thin health bar
+		row.Name = Widgets.Label(back.transform, "", 14f, NameColor, TextAlignmentOptions.MidlineLeft, bold: true);
+		Widgets.Place(row.Name.gameObject, new Vector2(0f, 1f), new Vector2(0.55f, 1f), new Vector2(8f, -23f), new Vector2(0f, -3f));
+		row.State = Widgets.Label(back.transform, "", 12f, StateColor, TextAlignmentOptions.MidlineRight);
+		Widgets.Place(row.State.gameObject, new Vector2(0.55f, 1f), new Vector2(1f, 1f), new Vector2(2f, -23f), new Vector2(-8f, -3f));
 
 		Image bar = Widgets.Box(back.transform, "Health", BarBack);
 		bar.raycastTarget = false;
-		Widgets.Place(bar.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.4f), new Vector2(8f, 6f), new Vector2(-8f, -2f));
+		Widgets.Place(bar.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(8f, 6f), new Vector2(-8f, 13f));
 		row.FillImage = Widgets.Box(bar.transform, "Fill", HealthHigh);
 		row.FillImage.raycastTarget = false;
 		row.Fill = Widgets.Place(row.FillImage.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
@@ -122,8 +130,13 @@ internal static class FalconHud
 
 	private static void Refresh(Player player)
 	{
-		// Where the settings put it (its top left corner), or where it is being dragged
-		SetAnchor(s_dragging ? s_dragAnchor : new Vector2(MainConfig.hudPositionX?.Value ?? 0.01f, MainConfig.hudPositionY?.Value ?? 0.7f));
+		// As wide as the minimap; where it is being dragged, or where the settings put it (its top left corner), or under
+		// the minimap
+		Vector2 underMap = UnderMinimap(out float scale);
+		s_panel.localScale = new Vector3(scale, scale, 1f);
+		float x = MainConfig.hudPositionX?.Value ?? -1f;
+		float y = MainConfig.hudPositionY?.Value ?? -1f;
+		SetAnchor(s_dragging ? s_dragAnchor : x < 0f || y < 0f ? underMap : new Vector2(x, y));
 
 		s_falcons.Clear();
 		if (!player.IsDead())
@@ -171,6 +184,40 @@ internal static class FalconHud
 			row.FillImage.color = health > 0.5f ? HealthHigh : health > 0.25f ? HealthMid : HealthLow;
 			row.Root.SetActive(true);
 		}
+	}
+
+	// Where its top left corner goes to sit under the minimap's frame (as a share of the screen), and the scale that makes
+	// it as wide as the frame. Read from the minimap itself, so it follows any screen, UI scale or other mod's minimap
+	private static Vector2 UnderMinimap(out float scale)
+	{
+		RectTransform screen = s_panel.parent as RectTransform;
+		Minimap minimap = Minimap.instance;
+		RectTransform frame = minimap != null && minimap.m_smallRoot != null ? minimap.m_smallRoot.transform as RectTransform : null;
+		scale = 1f;
+		if (screen == null || screen.rect.width <= 0f || screen.rect.height <= 0f)
+		{
+			return new Vector2(0.8f, 0.7f);
+		}
+		Rect rect = screen.rect;
+		Vector2 corner;
+		if (frame != null)
+		{
+			Vector3[] corners = new Vector3[4];
+			frame.GetWorldCorners(corners);
+			Vector2 bottomLeft = screen.InverseTransformPoint(corners[0]);
+			Vector2 topRight = screen.InverseTransformPoint(corners[2]);
+			float width = topRight.x - bottomLeft.x;
+			if (width > 1f)
+			{
+				scale = width / Width;
+			}
+			corner = new Vector2(bottomLeft.x, bottomLeft.y - GapUnderMap * scale);
+		}
+		else
+		{
+			corner = new Vector2(rect.xMax - MapMargin - Width, rect.yMax - MapMargin - Width - GapUnderMap);
+		}
+		return new Vector2((corner.x - rect.xMin) / rect.width, (corner.y - rect.yMin) / rect.height);
 	}
 
 	private static void SetAnchor(Vector2 anchor)
@@ -230,7 +277,9 @@ internal static class FalconHud
 			&& (menu.m_logoutDialog == null || !menu.m_logoutDialog.gameObject.activeSelf);
 	}
 
-	// Saves where the panel was let go
+	// Saves where the panel was let go, to the config file: written out here too, as saving on every change
+	// (Config.SaveOnConfigSet) is off while the mod settings panel is open, and then setting the values alone would keep
+	// them only until the game is closed
 	private static void EndDrag()
 	{
 		if (!s_dragging)
@@ -238,11 +287,15 @@ internal static class FalconHud
 			return;
 		}
 		s_dragging = false;
-		if (MainConfig.hudPositionX != null && MainConfig.hudPositionY != null)
+		ConfigEntry<float> x = MainConfig.hudPositionX;
+		ConfigEntry<float> y = MainConfig.hudPositionY;
+		if (x == null || y == null || (Mathf.Approximately(x.Value, s_dragAnchor.x) && Mathf.Approximately(y.Value, s_dragAnchor.y)))
 		{
-			MainConfig.hudPositionX.Value = s_dragAnchor.x;
-			MainConfig.hudPositionY.Value = s_dragAnchor.y;
+			return;
 		}
+		x.Value = s_dragAnchor.x;
+		y.Value = s_dragAnchor.y;
+		x.ConfigFile.Save();
 	}
 
 	// On one of the rows shown (the panel itself is as tall as all of them)
@@ -279,8 +332,9 @@ internal static class FalconHud
 		{
 			shown += row.Root.activeSelf ? 1 : 0;
 		}
-		float height = Mathf.Max(1, shown) * (RowHeight + RowGap) - RowGap;
-		return new Vector2(Mathf.Clamp(anchor.x, 0f, Mathf.Max(0f, 1f - Width / rect.width)), Mathf.Clamp(anchor.y, Mathf.Min(1f, height / rect.height), 1f));
+		float scale = s_panel.localScale.x;
+		float height = (Mathf.Max(1, shown) * (RowHeight + RowGap) - RowGap) * scale;
+		return new Vector2(Mathf.Clamp(anchor.x, 0f, Mathf.Max(0f, 1f - Width * scale / rect.width)), Mathf.Clamp(anchor.y, Mathf.Min(1f, height / rect.height), 1f));
 	}
 
 	private static string StateText(ShoulderFalcon falcon)
@@ -299,6 +353,8 @@ internal static class FalconHud
 			return Translations.T("falcon_state_returning");
 		case FalconFlightBehavior.FalconState.Defending:
 			return Translations.T("falcon_state_defending");
+		case FalconFlightBehavior.FalconState.Eating:
+			return Translations.T("falcon_state_eating");
 		default:
 			return Translations.T("falcon_state_following");
 		}

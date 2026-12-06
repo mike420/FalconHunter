@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FalconHunter;
+
+/// <summary>A piece with perches a falcon sits on (held there by <see cref="FalconNestPerch"/>): a nesting box or an aviary.</summary>
+internal interface IFalconPerchHolder
+{
+	Transform transform { get; }
+
+	/// <summary>Its perch by number (null: no such perch).</summary>
+	Transform GetPerch(int index);
+
+	/// <summary>Which way a falcon sitting on this perch faces.</summary>
+	Quaternion PerchFacing(Transform perch);
+}
+
+/// <summary>
+/// The falcon aviary: a perch bar with its perches (the "perch_point_" points in the model, in the order of their
+/// numbers). A falcon set down off the arm goes onto the nearest aviary's free perch (<see cref="FindFreePerch"/>), where
+/// it waits, as on a nesting box's perch, until a player calls it.
+/// </summary>
+public class FalconAviary : MonoBehaviour, IFalconPerchHolder
+{
+	private const string PerchPrefix = "perch_point_";
+
+	// The aviaries loaded in this game
+	private static readonly List<FalconAviary> s_instances = new List<FalconAviary>();
+
+	private ZNetView m_nview;
+	private Transform[] m_perches = Array.Empty<Transform>();
+
+	private void Awake()
+	{
+		m_nview = GetComponent<ZNetView>();
+		// The building ghost has no save data: it only shows the aviary
+		if (m_nview == null || !m_nview.IsValid())
+		{
+			return;
+		}
+		List<Transform> perches = new List<Transform>();
+		foreach (Transform child in GetComponentsInChildren<Transform>(true))
+		{
+			if (child.name.StartsWith(PerchPrefix, StringComparison.Ordinal))
+			{
+				perches.Add(child);
+			}
+		}
+		perches.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+		m_perches = perches.ToArray();
+		if (m_perches.Length == 0)
+		{
+			Jotunn.Logger.LogWarning("[Aviary] No " + PerchPrefix + " points found in " + name);
+		}
+		s_instances.Add(this);
+	}
+
+	private void OnDestroy()
+	{
+		s_instances.Remove(this);
+	}
+
+	public Transform GetPerch(int index)
+	{
+		return index >= 0 && index < m_perches.Length ? m_perches[index] : null;
+	}
+
+	/// <summary>A falcon on the perch faces the way the perch point does (in the model: the aviary's front).</summary>
+	public Quaternion PerchFacing(Transform perch)
+	{
+		Vector3 forward = perch.forward;
+		forward.y = 0f;
+		return forward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(forward.normalized, Vector3.up) : transform.rotation;
+	}
+
+	// Its first perch (in number order) no falcon is on (none: -1)
+	private int FreePerch()
+	{
+		for (int i = 0; i < m_perches.Length; i++)
+		{
+			if (m_perches[i] != null && !FalconNestBox.IsTaken(m_perches[i].position))
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/// <summary>
+	/// The aviary loaded in this game nearest to <paramref name="from"/> that has a perch free, and that perch
+	/// (null and -1: none has).
+	/// </summary>
+	internal static FalconAviary FindFreePerch(Vector3 from, out int perch)
+	{
+		FalconAviary nearest = null;
+		perch = -1;
+		float nearestDistance = float.MaxValue;
+		foreach (FalconAviary aviary in s_instances)
+		{
+			if (aviary == null || aviary.m_nview == null || !aviary.m_nview.IsValid())
+			{
+				continue;
+			}
+			float distance = Vector3.Distance(from, aviary.transform.position);
+			if (distance >= nearestDistance)
+			{
+				continue;
+			}
+			int free = aviary.FreePerch();
+			if (free >= 0)
+			{
+				nearest = aviary;
+				perch = free;
+				nearestDistance = distance;
+			}
+		}
+		return nearest;
+	}
+}

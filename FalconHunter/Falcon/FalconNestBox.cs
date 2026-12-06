@@ -9,7 +9,7 @@ namespace FalconHunter;
 /// falcon (with the stars the egg had) on one of its three perches, where it waits until a player calls it. Eggs only hatch here. The eggs are kept in the
 /// box's own save data, and drop as items if the box is destroyed.
 /// </summary>
-public class FalconNestBox : MonoBehaviour, Hoverable, Interactable
+public class FalconNestBox : MonoBehaviour, Hoverable, Interactable, IFalconPerchHolder
 {
 	internal const int MaxEggs = 3;
 
@@ -409,9 +409,17 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable
 	}
 
 	/// <summary>Perch 0, 1 or 2 (null: no such perch).</summary>
-	internal Transform GetPerch(int index)
+	public Transform GetPerch(int index)
 	{
 		return m_perches != null && index >= 0 && index < m_perches.Length ? m_perches[index] : null;
+	}
+
+	/// <summary>A falcon on one of its perches faces out of the box (away from its middle).</summary>
+	public Quaternion PerchFacing(Transform perch)
+	{
+		Vector3 outward = perch.position - transform.position;
+		outward.y = 0f;
+		return outward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(outward.normalized, Vector3.up) : transform.rotation;
 	}
 
 	// The number of a perch no falcon is on, chosen at random (none: -1)
@@ -433,12 +441,13 @@ public class FalconNestBox : MonoBehaviour, Hoverable, Interactable
 		return count > 0 ? free[UnityEngine.Random.Range(0, count)] : -1;
 	}
 
-	// A falcon on it (or just hatched onto it)
-	private static bool IsTaken(Vector3 perch)
+	/// <summary>A falcon on the perch at this spot (or just put onto it): a nesting box's or an aviary's.</summary>
+	internal static bool IsTaken(Vector3 perch)
 	{
-		foreach (Character character in Character.GetAllCharacters())
+		// (Only the falcons: not every creature, nor their names)
+		foreach (Character character in FalconFlightBehavior.AllFalcons)
 		{
-			if (character != null && !character.IsDead() && character.gameObject.name.StartsWith(AddPrefabs.FalconName) && Vector3.Distance(character.transform.position, perch) < PerchTakenDistance)
+			if (character != null && !character.IsDead() && Vector3.Distance(character.transform.position, perch) < PerchTakenDistance)
 			{
 				return true;
 			}

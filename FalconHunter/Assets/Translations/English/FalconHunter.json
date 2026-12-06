@@ -6,6 +6,10 @@
   "item_falconryglove_desc": "A thick leather gauntlet for carrying a falcon on your arm. Worn in the utility slot.",
   "falcon_call_arm": "You call your falcon to your arm",
   "falcon_perched": "Falcon perched on your arm",
+  "falcon_aviary_go": "Your falcon goes to the aviary",
+  "falcon_named_aviary_go": "{0} goes to the aviary",
+  "falcon_need_glove": "Your falcon only perches on a falconry glove",
+  "falcon_named_need_glove": "{0} only perches on a falconry glove",
   "falcon_dismount": "Dismount",
   "falcon_hunt": "Hunt",
   "falcon_hunt_go": "Your falcon takes off to hunt",
@@ -16,6 +20,8 @@
   "falcon_hold": "Hold",
   "falcon_nesting_box": "Falcon Nesting Box",
   "falcon_nesting_box_description": "A nesting box for falcons. Place up to three falcon eggs in it to hatch them.",
+  "falcon_aviary": "Falcon Aviary",
+  "falcon_aviary_description": "A sheltered aviary with perches for your falcons.",
   "falcon_nest_eggs": "Eggs",
   "falcon_nest_place": "Place egg",
   "falcon_nest_placed": "You place a falcon egg in the nesting box",
@@ -44,5 +50,6 @@
   "falcon_state_retrieving": "Fetching loot",
   "falcon_state_returning": "Returning",
   "falcon_state_defending": "Defending",
+  "falcon_state_eating": "Eating",
   "falcon_state_arm": "On arm"
 }

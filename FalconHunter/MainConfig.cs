@@ -33,6 +33,8 @@ internal static class MainConfig
 	public static ConfigEntry<bool> hudShow;
 	public static ConfigEntry<float> hudPositionX;
 	public static ConfigEntry<float> hudPositionY;
+	// The falcon's sounds (prefab names), each with a volume setting
+	private static readonly Dictionary<string, ConfigEntry<float>> soundVolume = new Dictionary<string, ConfigEntry<float>>();
 	public static ConfigEntry<float> tamingTime;
 	public static ConfigEntry<int> eggPrice;
 	public static ConfigEntry<float> hatchTime;
@@ -50,6 +52,12 @@ internal static class MainConfig
 		return prefabName != null && huntPrey.TryGetValue(prefabName, out ConfigEntry<bool> entry) && entry.Value;
 	}
 
+	/// <summary>The volume (0 to 1) this falcon sound (prefab name) plays at.</summary>
+	public static float SoundVolume(string soundName)
+	{
+		return soundName != null && soundVolume.TryGetValue(soundName, out ConfigEntry<float> entry) ? entry.Value / 100f : 1f;
+	}
+
 	public static void InitConfigs(ConfigFile config)
 	{
 		modEnabled = config.BindConfigInOrder("General Settings", "Enable Plugin", defaultValue: true, "Enable plugin.\n(A local setting, never synced from a server).\n", synced: false, sectionOrder: true, settingOrder: true);
@@ -60,8 +68,14 @@ internal static class MainConfig
 		shoulderHoldTime = config.BindConfigInOrder("Falcon Perch", "Hold Threshold", defaultValue: 0.4f, "Seconds to hold the mount key for it to count as a hold (a shorter press sends the falcon hunting). Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0.2f, 1f));
 
 		hudShow = config.BindConfigInOrder("Status HUD", "Show", defaultValue: true, "Shows a small panel with each falcon following you: its name, level, health and what it is doing. Local setting.", synced: false, sectionOrder: true, settingOrder: true);
-		hudPositionX = config.BindConfigInOrder("Status HUD", "Position X", defaultValue: 0.01f, "Where the panel's top left corner is, across the screen (0: left edge, 1: right edge). You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 1f));
-		hudPositionY = config.BindConfigInOrder("Status HUD", "Position Y", defaultValue: 0.7f, "Where the panel's top left corner is, up the screen (0: bottom edge, 1: top edge). You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 1f));
+		hudPositionX = config.BindConfigInOrder("Status HUD", "Position X", defaultValue: -1f, "Where the panel's top left corner is, across the screen (0: left edge, 1: right edge); below 0: under the minimap. You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(-1f, 1f));
+		hudPositionY = config.BindConfigInOrder("Status HUD", "Position Y", defaultValue: -1f, "Where the panel's top left corner is, up the screen (0: bottom edge, 1: top edge); below 0: under the minimap. You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(-1f, 1f));
+		// The old default place (by the left edge), never moved from: under the minimap, the new default
+		if (Mathf.Approximately(hudPositionX.Value, 0.01f) && Mathf.Approximately(hudPositionY.Value, 0.7f))
+		{
+			hudPositionX.Value = -1f;
+			hudPositionY.Value = -1f;
+		}
 
 		autoHunt = config.BindConfigInOrder("Hunting", "Auto Hunt", defaultValue: true, "A tamed falcon that follows you goes after any creature it hunts (those turned on below) within the hunt range by itself, then goes on following you.", synced: true, sectionOrder: true, settingOrder: true);
 		huntDamage = config.BindConfigInOrder("Hunting", "Strike Damage", defaultValue: 10f, "Damage of each of the falcon's strikes (half as much again for each star). Boar, Deer, Hare and Deathsquito have 10 health, Neck 5, Greyling 20, Greydwarf 40.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(1f, 100f));
@@ -97,6 +111,19 @@ internal static class MainConfig
 		spawnChance = config.BindConfigInOrder("Wild Spawns", "Spawn Chance", defaultValue: 50f, "Percent chance of a spawn each time the game checks.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 100f));
 		spawnInterval = config.BindConfigInOrder("Wild Spawns", "Spawn Interval", defaultValue: 150, "Seconds between spawn checks.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<int>(10, 3600));
 		spawnMaximum = config.BindConfigInOrder("Wild Spawns", "Maximum", defaultValue: 4, "Max wild falcons near a player before spawning stops.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<int>(1, 20));
+
+		soundVolume.Clear();
+		foreach ((string sound, string key, string when) in new[]
+		{
+			("FH_SFX_Chirp", "Chirp Volume", "its chirps now and then, and its answer when you call it"),
+			("FH_SFX_Squawk", "Squawk Volume", "its squawk when something alarms it"),
+			("FH_SFX_Whistle", "Whistle Volume", "your whistle when you call it"),
+			("FH_SFX_Hit", "Hit Volume", "its cry when it is hit"),
+			("FH_SFX_Death", "Death Volume", "its cry when it dies"),
+		})
+		{
+			soundVolume[sound] = config.BindConfigInOrder("Sounds", key, defaultValue: 100f, "Volume (percent) of the falcon's sounds: " + when + ". 0 silences it; the game's own sound effects volume applies on top. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 100f));
+		}
 
 		// Decimal settings rounded (and kept in range) whichever editor sets them
 		MagicMike.ModSettings.ConfigRounding.RoundAll(config);

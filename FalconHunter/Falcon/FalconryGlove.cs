@@ -8,7 +8,7 @@ using UnityEngine;
 namespace FalconHunter;
 
 /// <summary>
-/// The Falconry Glove: a utility item that only looks, the left one of the game's Bjorn claws. Its models and icon are
+/// The Falconry Glove: a utility item that only looks, a leather glove made from a copy of the player's own left hand. Its models and icon are
 /// built in the Unity project (FH_FalconryGlove_Model, FH_FalconryGlove_Icon); the item itself is made from Megingjord,
 /// whose own models it takes the place of: "attach" on the ground, and "attach_skin" worn, which the game puts on the
 /// body's bones when it is equipped (its mesh's bind poses are for those bones, in their order).
@@ -19,6 +19,14 @@ internal static class FalconryGlove
 	private const string BaseItemName = "BeltStrength";
 	private const string ModelName = "FH_FalconryGlove_Model";
 	private const string IconName = "FH_FalconryGlove_Icon";
+
+	/// <summary>Whether the player wears a falconry glove: a falcon only perches on a gloved arm.</summary>
+	internal static bool IsWorn(Player player)
+	{
+		// (Read straight from the utility slot, where it is worn: this is asked every frame, so no list is made)
+		ItemDrop.ItemData item = player != null ? player.m_utilityItem : null;
+		return item != null && (item.m_dropPrefab != null ? item.m_dropPrefab.name == ItemName : item.m_shared.m_name == "$item_falconryglove");
+	}
 
 	public static void Add(AssetBundle bundle)
 	{

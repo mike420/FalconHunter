@@ -115,6 +115,19 @@ public class ShoulderFalcon : MonoBehaviour
 
 	public bool IsOnShoulder => m_onShoulder;
 
+	// Whether any falcon sits on your own arm (for the perch editor)
+	internal static bool AnyOnArm()
+	{
+		foreach (ShoulderFalcon falcon in s_instances)
+		{
+			if (falcon != null && falcon.m_onShoulder)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Seen on another player's arm (this client doesn't move it)
 	public bool IsOnOtherPlayersArm => m_remoteOnShoulder;
 
@@ -189,6 +202,7 @@ public class ShoulderFalcon : MonoBehaviour
 			// Another game runs it now: a call to the arm from here no longer stands
 			m_summonedToShoulder = false;
 			SyncRemoteShoulder();
+			ClaimIfFollowingLocalPlayer();
 		}
 		else
 		{
@@ -202,6 +216,14 @@ public class ShoulderFalcon : MonoBehaviour
 				if (localPlayer == null || localPlayer.IsDead())
 				{
 					Dismount();
+				}
+				else if (!FalconryGlove.IsWorn(localPlayer))
+				{
+					// The glove taken off: it flies off the bare arm (and follows on, in the air)
+					Jotunn.Logger.LogDebug("[Shoulder] Falconry glove taken off: off the arm");
+					m_huntAfterDismount = false;
+					m_defendAfterDismount = ZDOID.None;
+					Dismount(toFlight: true);
 				}
 			}
 			else
@@ -289,6 +311,45 @@ public class ShoulderFalcon : MonoBehaviour
 			}
 		}
 		return result;
+	}
+
+	// How often a falcon run by another game is checked for whether it follows this game's player
+	private const float ClaimCheckInterval = 1f;
+	private float m_claimTimer;
+
+	/// <summary>
+	/// A falcon following this game's player but run by another game (the game gives a creature to whichever game had it
+	/// loaded first) is taken over by this one: then it flies round its player without the network's delay, its hunt's
+	/// messages, level-ups and return to the arm reach its player, and the glove and food are checked on its player. Only
+	/// while it is simply following: one hunting, fetching, defending or eating is left to finish in the game running it
+	/// (taken over then, the hunt would end and what it carries fall).
+	/// </summary>
+	private void ClaimIfFollowingLocalPlayer()
+	{
+		m_claimTimer -= Time.deltaTime;
+		if (m_claimTimer > 0f)
+		{
+			return;
+		}
+		m_claimTimer = ClaimCheckInterval;
+		Player player = Player.m_localPlayer;
+		if (player == null || player.IsDead() || m_falcon == null || m_falcon.IsDead() || !m_falcon.IsTamed() || m_remoteOnShoulder)
+		{
+			return;
+		}
+		ZDO zdo = m_nview.GetZDO();
+		if (zdo.GetBool(ZDO_ON_SHOULDER) || zdo.GetString(ZDOVars.s_follow) != player.GetPlayerName()
+			|| FalconFlightBehavior.GetState(m_nview) != FalconFlightBehavior.FalconState.Following)
+		{
+			return;
+		}
+		FalconNestPerch perch = GetComponent<FalconNestPerch>();
+		if (perch != null && perch.IsPerched())
+		{
+			return;
+		}
+		Jotunn.Logger.LogDebug("[Shoulder] " + name + " follows " + player.GetPlayerName() + " but was run by another game: taken over by this one");
+		TakeOwnership();
 	}
 
 	// This game runs a falcon its player commands, so the hunt's messages and the return to the arm are this player's
@@ -405,13 +466,45 @@ public class ShoulderFalcon : MonoBehaviour
 	{
 		if (MountedFalcon != null)
 		{
-			Jotunn.Logger.LogDebug("[Shoulder] Hold: set down");
 			MountedFalcon.m_huntAfterDismount = false;
 			MountedFalcon.m_defendAfterDismount = ZDOID.None;
+			// Onto the nearest aviary's free perch, at once; with none free (or no aviary), set down on the ground
+			FalconAviary aviary = FalconAviary.FindFreePerch(player.transform.position, out int perch);
+			if (aviary != null)
+			{
+				MountedFalcon.PerchInAviary(player, aviary, perch);
+				return;
+			}
+			Jotunn.Logger.LogDebug("[Shoulder] Hold: set down (no aviary perch free)");
 			MountedFalcon.Dismount(toFlight: false);
 			return;
 		}
 		HandleLongPress(player);
+	}
+
+	// Off the arm and straight onto the aviary's perch (teleported there), where it waits, following nobody, until called
+	private void PerchInAviary(Player player, FalconAviary aviary, int perch)
+	{
+		FalconNestPerch perched = GetComponent<FalconNestPerch>();
+		if (perched == null)
+		{
+			Dismount(toFlight: false);
+			return;
+		}
+		Jotunn.Logger.LogDebug($"[Shoulder] Hold: to {aviary.name}'s perch {perch}");
+		// Off the arm at once (no hop down): its AI, physics and follow target back as they were before the arm
+		Dismount(toFlight: false);
+		FinalizeDismount();
+		// It stays at the aviary: it follows nobody (as the game's own "stay" does)
+		m_ai?.SetFollowTarget(null);
+		if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
+		{
+			m_nview.GetZDO().Set(ZDOVars.s_follow, "");
+		}
+		perched.PerchOn(aviary, perch);
+		// (Its home spot is the aviary, should it be let go there: the aviary taken down)
+		m_ai?.SetPatrolPoint();
+		FalconNames.Tell(player, this, "aviary_go");
 	}
 
 	private void LaunchToHunt(Player player)
@@ -495,6 +588,13 @@ public class ShoulderFalcon : MonoBehaviour
 		{
 			return;
 		}
+		// Only onto a gloved arm
+		if (!FalconryGlove.IsWorn(player))
+		{
+			Jotunn.Logger.LogDebug("[Shoulder] Hold: no falconry glove worn, the falcon isn't called to the arm");
+			FalconNames.Tell(player, shoulderFalcon, "need_glove");
+			return;
+		}
 		// On a nesting box's perch: it takes off from it to come to the arm (rather than stepping off it)
 		FalconNestPerch nestPerch = shoulderFalcon.GetComponent<FalconNestPerch>();
 		bool wasPerched = nestPerch != null && nestPerch.IsPerched();
@@ -524,7 +624,8 @@ public class ShoulderFalcon : MonoBehaviour
 	/// <summary>After a hunt: back to the arm of the local player it follows (unless another falcon is already there).</summary>
 	internal void ReturnToArm(Player player)
 	{
-		if (player != Player.m_localPlayer || MountedFalcon != null || m_onShoulder)
+		// (Without a glove on, it goes back to flying round the player instead)
+		if (player != Player.m_localPlayer || MountedFalcon != null || m_onShoulder || !FalconryGlove.IsWorn(player))
 		{
 			return;
 		}
@@ -547,6 +648,14 @@ public class ShoulderFalcon : MonoBehaviour
 		if (MountedFalcon != null)
 		{
 			m_summonedToShoulder = false;
+			return;
+		}
+		// The glove taken off while it was on its way: the call no longer stands, and it flies round the player instead
+		if (!FalconryGlove.IsWorn(player))
+		{
+			m_summonedToShoulder = false;
+			GetComponent<FalconFlightBehavior>()?.CancelArmCall(player);
+			Jotunn.Logger.LogDebug("[Shoulder] Call to the arm off: the falconry glove was taken off");
 			return;
 		}
 		float num = Vector3.Distance(base.transform.position, player.transform.position);
@@ -598,8 +707,8 @@ public class ShoulderFalcon : MonoBehaviour
 
 	private void CheckAutoMount(Player player)
 	{
-		// Only onto the arm of the player it follows (not someone else's, nor when told to stay)
-		if (MountedFalcon != null || m_ai == null || m_ai.m_follow != player.gameObject)
+		// Only onto the gloved arm of the player it follows (not someone else's, nor when told to stay)
+		if (MountedFalcon != null || m_ai == null || m_ai.m_follow != player.gameObject || !FalconryGlove.IsWorn(player))
 		{
 			return;
 		}
@@ -930,7 +1039,7 @@ public class ShoulderFalcon : MonoBehaviour
 			Vector3 position = Vector3.Lerp(a, vector, t);
 			position.y += num2;
 			base.transform.position = position;
-			base.transform.rotation = Quaternion.Slerp(base.transform.rotation, localPlayer.transform.rotation, t);
+			base.transform.rotation = Quaternion.Slerp(base.transform.rotation, PerchRotation(localPlayer), t);
 			if (!(num >= 1f))
 			{
 				return;
@@ -950,8 +1059,16 @@ public class ShoulderFalcon : MonoBehaviour
 		else
 		{
 			base.transform.position = vector;
-			base.transform.rotation = localPlayer.transform.rotation;
+			base.transform.rotation = PerchRotation(localPlayer);
 		}
+	}
+
+	// Turned sideways on the fist, facing to the player's right, across the chest (-90: out to the left, away from the body)
+	internal static float PerchYaw = 90f;
+
+	private static Quaternion PerchRotation(Player player)
+	{
+		return player.transform.rotation * Quaternion.Euler(0f, PerchYaw, 0f);
 	}
 
 	private Vector3 ComputeShoulderPos(Player player)
@@ -1030,7 +1147,7 @@ public class ShoulderFalcon : MonoBehaviour
 			return;
 		}
 		base.transform.position = ComputeShoulderPosForPlayer(m_remoteOwnerPlayer);
-		base.transform.rotation = m_remoteOwnerPlayer.transform.rotation;
+		base.transform.rotation = PerchRotation(m_remoteOwnerPlayer);
 	}
 
 	private void RemoteUnmount()

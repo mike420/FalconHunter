@@ -8,7 +8,8 @@ internal static class MonsterAI_FindClosestConsumableItem_FalconFix
 {
 	private static bool Prefix(MonsterAI __instance, float maxRange, ref ItemDrop __result)
 	{
-		if (!__instance.gameObject.name.StartsWith("FH_Falcon"))
+		// (Every creature that eats: a set lookup, not the object's name)
+		if (!FalconFlightBehavior.IsFalcon(__instance.m_character))
 		{
 			return true;
 		}
