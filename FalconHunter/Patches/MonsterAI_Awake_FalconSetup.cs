@@ -12,6 +12,11 @@ internal static class MonsterAI_Awake_FalconSetup
 		{
 			SetupFalconAI(__instance);
 			SetupFalconCharacter(__instance);
+			// Before the flight, which looks it up as it starts
+			if (__instance.GetComponent<FalconLoot>() == null)
+			{
+				__instance.gameObject.AddComponent<FalconLoot>();
+			}
 			if (__instance.GetComponent<FalconFlightBehavior>() == null)
 			{
 				__instance.gameObject.AddComponent<FalconFlightBehavior>();

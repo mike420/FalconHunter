@@ -67,6 +67,14 @@ public class ShoulderFalcon : MonoBehaviour
 	// The falcon launched from the arm goes hunting once it is clear of the arm
 	private bool m_huntAfterDismount;
 
+	// The falcon launched from the arm to defend the player goes after this creature once it is clear of the arm
+	private ZDOID m_defendAfterDismount = ZDOID.None;
+
+	// When this game last sent it to defend the player (a creature's every hit isn't another call)
+	private float m_lastDefendCall = -100f;
+
+	private const float DefendCallInterval = 2f;
+
 	private bool m_mountTransition;
 
 	private float m_mountTransitionTimer;
@@ -109,6 +117,13 @@ public class ShoulderFalcon : MonoBehaviour
 
 	// Seen on another player's arm (this client doesn't move it)
 	public bool IsOnOtherPlayersArm => m_remoteOnShoulder;
+
+	/// <summary>Every loaded falcon (tamed or not).</summary>
+	internal static IEnumerable<ShoulderFalcon> All => s_instances;
+
+	internal Character Falcon => m_falcon;
+
+	internal ZNetView View => m_nview;
 
 	internal static string GetKeyDisplayName()
 	{
@@ -349,18 +364,26 @@ public class ShoulderFalcon : MonoBehaviour
 		}
 	}
 
-	// Tap: off to hunt, from the arm or from wherever the nearest falcon is
+	// Tap: off to hunt, from the arm or from wherever the nearest falcon is (not at night or in a storm, unless the
+	// settings allow it: the falcon stays where it is)
 	private static void OnTap(Player player)
 	{
-		if (MountedFalcon != null)
-		{
-			Jotunn.Logger.LogDebug("[Shoulder] Tap: launch from the arm to hunt");
-			MountedFalcon.LaunchToHunt(player);
-			return;
-		}
-		ShoulderFalcon falcon = FindClosestCallable(player);
+		ShoulderFalcon falcon = MountedFalcon != null ? MountedFalcon : FindClosestCallable(player);
 		if (falcon == null)
 		{
+			return;
+		}
+		string refusal = FalconWeather.Refusal();
+		if (refusal != null)
+		{
+			Jotunn.Logger.LogDebug("[Shoulder] Tap: no hunting now (" + refusal + ")");
+			FalconNames.Tell(player, falcon, refusal);
+			return;
+		}
+		if (falcon == MountedFalcon)
+		{
+			Jotunn.Logger.LogDebug("[Shoulder] Tap: launch from the arm to hunt");
+			falcon.LaunchToHunt(player);
 			return;
 		}
 		FalconFlightBehavior flight = falcon.GetComponent<FalconFlightBehavior>();
@@ -374,7 +397,7 @@ public class ShoulderFalcon : MonoBehaviour
 		EnsureFollow(falcon, player);
 		flight.CommandHunt();
 		falcon.PlayCallSFX(falcon.transform.position, whistle: false);
-		((Character)player).Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$falcon_hunt_go"), 0, (Sprite)null);
+		FalconNames.Tell(player, falcon, "hunt_go");
 	}
 
 	// Hold: set it down off the arm, or call the nearest falcon to it
@@ -384,6 +407,7 @@ public class ShoulderFalcon : MonoBehaviour
 		{
 			Jotunn.Logger.LogDebug("[Shoulder] Hold: set down");
 			MountedFalcon.m_huntAfterDismount = false;
+			MountedFalcon.m_defendAfterDismount = ZDOID.None;
 			MountedFalcon.Dismount(toFlight: false);
 			return;
 		}
@@ -393,9 +417,71 @@ public class ShoulderFalcon : MonoBehaviour
 	private void LaunchToHunt(Player player)
 	{
 		m_huntAfterDismount = true;
+		m_defendAfterDismount = ZDOID.None;
 		Dismount(toFlight: true);
 		PlayCallSFX(base.transform.position, whistle: false);
-		((Character)player).Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$falcon_hunt_go"), 0, (Sprite)null);
+		FalconNames.Tell(player, this, "hunt_go");
+	}
+
+	/// <summary>
+	/// The local player was hurt by <paramref name="attacker"/>: each tamed falcon following them within its hunt range
+	/// (and not already defending them) goes after it, off the arm if it sits there (the Defend Falconer setting).
+	/// </summary>
+	internal static void Defend(Player player, Character attacker)
+	{
+		if (!(MainConfig.defendEnabled?.Value ?? false) || player == null || player != Player.m_localPlayer || player.IsDead() || attacker == null)
+		{
+			return;
+		}
+		string playerName = player.GetPlayerName();
+		foreach (ShoulderFalcon falcon in new List<ShoulderFalcon>(s_instances))
+		{
+			if (falcon == null || falcon.m_falcon == null || !falcon.m_falcon.IsTamed() || falcon.m_falcon.IsDead() || falcon.m_remoteOnShoulder || falcon.m_dismountTransition)
+			{
+				continue;
+			}
+			FalconFlightBehavior flight = falcon.GetComponent<FalconFlightBehavior>();
+			FalconNestPerch perch = falcon.GetComponent<FalconNestPerch>();
+			if (flight == null || (perch != null && perch.IsPerched()) || falcon.GetFollowName() != playerName || !flight.IsDefendTarget(attacker, player))
+			{
+				continue;
+			}
+			// Asked a moment ago, or at it already (as the game running it saved)
+			if (Time.time - falcon.m_lastDefendCall < DefendCallInterval || FalconFlightBehavior.GetState(falcon.m_nview) == FalconFlightBehavior.FalconState.Defending)
+			{
+				continue;
+			}
+			if (!falcon.m_onShoulder && Vector3.Distance(falcon.transform.position, player.transform.position) > flight.HuntRange())
+			{
+				continue;
+			}
+			falcon.m_lastDefendCall = Time.time;
+			Jotunn.Logger.LogDebug("[Shoulder] Defend " + playerName + " from " + attacker.name + (falcon.m_onShoulder ? " (off the arm)" : ""));
+			if (falcon.m_onShoulder)
+			{
+				falcon.m_huntAfterDismount = false;
+				falcon.m_defendAfterDismount = attacker.GetZDOID();
+				falcon.Dismount(toFlight: true);
+			}
+			else
+			{
+				// Sent off instead: an earlier call to the arm no longer stands, or it would be taken onto the arm mid-fight
+				falcon.m_summonedToShoulder = false;
+				flight.CommandDefend(attacker, fromArm: false);
+			}
+			falcon.PlayCallSFX(falcon.transform.position, whistle: false);
+			FalconNames.Tell(player, falcon, "defend");
+		}
+	}
+
+	/// <summary>The falcon's chirp, heard in every game (a level gained).</summary>
+	internal static void PlayChirp(Component falcon)
+	{
+		ShoulderFalcon shoulder = falcon != null ? falcon.GetComponent<ShoulderFalcon>() : null;
+		if (shoulder != null)
+		{
+			shoulder.PlayCallSFX(shoulder.transform.position, whistle: false);
+		}
 	}
 
 	private static void HandleLongPress(Player player)
@@ -432,7 +518,7 @@ public class ShoulderFalcon : MonoBehaviour
 			shoulderFalcon.m_summonedToShoulder = true;
 		}
 		shoulderFalcon.PlayCallSFX(shoulderFalcon.transform.position, whistle: true);
-		((Character)player).Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$falcon_call_arm"), 0, (Sprite)null);
+		FalconNames.Tell(player, shoulderFalcon, "call_arm");
 	}
 
 	/// <summary>After a hunt: back to the arm of the local player it follows (unless another falcon is already there).</summary>
@@ -468,7 +554,7 @@ public class ShoulderFalcon : MonoBehaviour
 		{
 			m_summonedToShoulder = false;
 			Mount();
-			((Character)player).Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$falcon_perched"), 0, (Sprite)null);
+			FalconNames.Tell(player, this, "perched");
 		}
 	}
 
@@ -526,7 +612,7 @@ public class ShoulderFalcon : MonoBehaviour
 			{
 				Mount();
 				string keyDisplayName = GetKeyDisplayName();
-				((Character)player).Message(MessageHud.MessageType.TopLeft, "[" + keyDisplayName + "] " + Localization.instance.Localize("$falcon_perched"), 0, (Sprite)null);
+				((Character)player).Message(MessageHud.MessageType.TopLeft, "[" + keyDisplayName + "] " + FalconNames.Text(this, "perched"), 0, (Sprite)null);
 			}
 		}
 	}
@@ -545,6 +631,8 @@ public class ShoulderFalcon : MonoBehaviour
 		FalconFlightBehavior flight = GetComponent<FalconFlightBehavior>();
 		if (flight != null)
 		{
+			// Any loot it still carries goes to the player as it lands on their arm
+			flight.HandOverLootTo(localPlayer);
 			flight.enabled = false;
 		}
 		m_onShoulder = true;
@@ -617,6 +705,7 @@ public class ShoulderFalcon : MonoBehaviour
 	{
 		Player player = Player.m_localPlayer;
 		m_huntAfterDismount = false;
+		m_defendAfterDismount = ZDOID.None;
 		Dismount(player != null && player.GetVelocity().magnitude > 1f);
 	}
 
@@ -751,9 +840,22 @@ public class ShoulderFalcon : MonoBehaviour
 				float num = ((m_falcon != null) ? m_falcon.m_flySlowSpeed : 7f);
 				m_body.linearVelocity = vector * num;
 			}
+			bool defending = false;
 			if (component != null)
 			{
-				if (m_huntAfterDismount)
+				if (!m_defendAfterDismount.IsNone())
+				{
+					// Still there to defend against: after it (otherwise it just flies round the player)
+					GameObject attacker = ZNetScene.instance != null ? ZNetScene.instance.FindInstance(m_defendAfterDismount) : null;
+					Character target = attacker != null ? attacker.GetComponent<Character>() : null;
+					component.CommandTakeoff();
+					if (target != null)
+					{
+						component.CommandDefend(target, fromArm: true);
+						defending = true;
+					}
+				}
+				else if (m_huntAfterDismount)
 				{
 					component.CommandHunt();
 				}
@@ -762,8 +864,9 @@ public class ShoulderFalcon : MonoBehaviour
 					component.CommandTakeoff();
 				}
 			}
-			Jotunn.Logger.LogDebug("[Shoulder] Dismount TAKEOFF complete — " + (m_huntAfterDismount ? "hunting" : "entering orbit"));
+			Jotunn.Logger.LogDebug("[Shoulder] Dismount TAKEOFF complete — " + (defending ? "defending" : m_huntAfterDismount ? "hunting" : "entering orbit"));
 			m_huntAfterDismount = false;
+			m_defendAfterDismount = ZDOID.None;
 			return;
 		}
 		if (m_falcon != null)

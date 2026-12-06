@@ -14,10 +14,13 @@ public class FalconArm : MonoBehaviour
 	private static readonly Vector3 UpperArmDirection = new Vector3(0.3f, -0.85f, 0.3f);
 	private static readonly Vector3 ForearmDirection = new Vector3(-0.15f, 0.15f, 1f);
 
-	// The falcon's feet: along the forearm from the wrist (over the middle of the hand), and up from the wrist bone.
-	// In game 0.08 / 0.04 left it standing on air above the fingertips (about 6 cm too high).
-	private const float PerchAlongForearm = 0.05f;
-	private const float PerchAbove = -0.02f;
+	// The falcon's feet: on the back of the hand, this share of the way from the wrist to the middle finger's knuckle
+	// (measured along the hand itself, so they stay on it however the wrist bends), and this far up from the bones'
+	// line (below it: its toes curl round the hand). 5 cm along the forearm from the wrist left it at the wrist.
+	private const float PerchAlongHand = 0.75f;
+	private const float PerchAbove = 0.08f;
+	// Without the finger bone: this far along the forearm's line from the wrist
+	private const float PerchAlongForearm = 0.095f;
 
 	// Seconds to raise or lower the arm
 	private const float BlendTime = 0.3f;
@@ -26,6 +29,7 @@ public class FalconArm : MonoBehaviour
 	private Transform m_upperArm;
 	private Transform m_forearm;
 	private Transform m_hand;
+	private Transform m_knuckle;
 	private bool m_bonesLooked;
 	private float m_weight;
 	private int m_requestedFrame = -10;
@@ -52,6 +56,10 @@ public class FalconArm : MonoBehaviour
 		{
 			// No humanoid bones: in front of the left side of the chest
 			return body.position + body.up * 1.35f + body.forward * 0.35f - body.right * 0.2f;
+		}
+		if (m_knuckle != null)
+		{
+			return Vector3.Lerp(m_hand.position, m_knuckle.position, PerchAlongHand) + body.up * PerchAbove;
 		}
 		Vector3 along = (m_hand.position - m_forearm.position).normalized;
 		return m_hand.position + along * PerchAlongForearm + body.up * PerchAbove;
@@ -123,10 +131,21 @@ public class FalconArm : MonoBehaviour
 				m_upperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
 				m_forearm = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
 				m_hand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+				// The middle finger's first bone starts at its knuckle (named so in the game's rig, if the avatar
+				// doesn't map the fingers)
+				m_knuckle = animator.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
+				if (m_knuckle == null && m_hand != null)
+				{
+					m_knuckle = m_hand.Find("LeftHandMiddle1");
+				}
 			}
 			if (m_upperArm == null || m_forearm == null || m_hand == null)
 			{
 				Jotunn.Logger.LogWarning("[FalconArm] The player's left arm bones weren't found; the falcon perches without raising the arm.");
+			}
+			else if (m_knuckle == null)
+			{
+				Jotunn.Logger.LogDebug("[FalconArm] The player's left middle finger bone wasn't found; the falcon perches along the forearm's line.");
 			}
 		}
 		return m_upperArm != null && m_forearm != null && m_hand != null;

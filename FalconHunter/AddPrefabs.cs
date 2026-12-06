@@ -77,6 +77,8 @@ internal static class AddPrefabs
 		AddSilentTamedEffect();
 		AddEgg();
 		AddNestBox();
+		// (Made from Megingjord and fitted to the player model, which are loaded by now)
+		FalconryGlove.Add(s_bundle);
 		AddFalcon();
 	}
 
@@ -250,6 +252,11 @@ internal static class AddPrefabs
 
 		ApplySpawnSettings();
 		MainConfig.falconHealth.SettingChanged += Humanoid_Awake_FalconHealth.OnHealthSettingChanged;
+		// A falcon's level adds to its health
+		MainConfig.levellingEnabled.SettingChanged += Humanoid_Awake_FalconHealth.OnHealthSettingChanged;
+		MainConfig.killsPerLevel.SettingChanged += Humanoid_Awake_FalconHealth.OnHealthSettingChanged;
+		MainConfig.maxLevel.SettingChanged += Humanoid_Awake_FalconHealth.OnHealthSettingChanged;
+		MainConfig.healthPerLevel.SettingChanged += Humanoid_Awake_FalconHealth.OnHealthSettingChanged;
 		MainConfig.tamingTime.SettingChanged += Tameable_Awake_FalconTaming.OnSettingChanged;
 		MainConfig.breedingEnabled.SettingChanged += Tameable_Awake_FalconTaming.OnSettingChanged;
 		MainConfig.breedingMaxNearby.SettingChanged += Tameable_Awake_FalconTaming.OnSettingChanged;

@@ -25,12 +25,31 @@ public class FalconFlightBehavior : MonoBehaviour
 		// Stooping on it
 		Diving,
 		// Climbing away after a strike (or a miss) before the next stoop
-		Recovering
+		Recovering,
+		// Going down to its kill to pick up the loot it drops (Bring Back Loot)
+		Retrieving,
+		// Taking the loot it carries to the player, before the hunt ends
+		Delivering
+	}
+
+	/// <summary>
+	/// What a falcon is doing, saved by the game running it so every game can show it (the status HUD). On an arm is
+	/// read from <see cref="ShoulderFalcon"/> instead.
+	/// </summary>
+	internal enum FalconState
+	{
+		Following,
+		Hunting,
+		Retrieving,
+		Returning,
+		Defending
 	}
 
 	private static readonly HashSet<Character> s_followFlightCharacters = new HashSet<Character>();
 
 	internal const string ZDO_FLIGHT_MODE = "FH_flightMode";
+
+	internal const string ZDO_STATE = "FH_state";
 
 	private Character m_character;
 
@@ -170,6 +189,45 @@ public class FalconFlightBehavior : MonoBehaviour
 	private float m_autoHuntCheckTimer;
 	private float m_autoHuntCooldown;
 
+	// Where its prey was last seen alive (where the loot falls, once it is dead)
+	private Vector3 m_huntTargetLastPosition;
+	// The message the hunt ends with, kept while it first takes its loot to the player
+	private string m_huntEndMessage;
+
+	// Bringing back the loot (the Bring Back Loot setting): after a kill it goes down to where the prey fell and waits
+	// for the loot (an animal's body drops it 2 to 4 s after it dies), picks up each item dropped there since the kill,
+	// and carries them (FalconLoot) until the hunt ends, when it takes them to the player
+	private const float LootSearchRadius = 4f;
+	private const float LootSearchInterval = 0.25f;
+	// Seconds it waits for loot to appear, and the most it spends at one kill
+	private const float LootWaitTime = 10f;
+	private const float LootMaxTime = 25f;
+	// It picks an item up within this distance across the ground, and this height above it
+	private const float LootGrabDistance = 1.3f;
+	private const float LootGrabHeight = 1.6f;
+	// Height it flies down to above an item, and circles at above the kill while it waits
+	private const float LootApproachHeight = 0.8f;
+	private const float LootWaitHeight = 4f;
+	private const float LootWaitRadius = 3f;
+	// Items dropped up to this many seconds before the kill was noticed count as its loot
+	private const double LootTimeMargin = 2.0;
+	// It delivers within this distance of the spot in front of the player, or after this long trying
+	private const float DeliverDistance = 1.6f;
+	private const float DeliverTimeout = 20f;
+	// It hands the loot over (rather than dropping it where it is) when landing this close to the player
+	private const float DeliverOnLandingRange = 6f;
+	private FalconLoot m_loot;
+	private FalconLoot Loot => m_loot != null ? m_loot : (m_loot = GetComponent<FalconLoot>());
+	private Vector3 m_lootSpot;
+	private long m_lootSinceTicks;
+	private ItemDrop m_lootTarget;
+	private float m_lootSearchTimer;
+	private bool m_lootSeen;
+
+	// Defending the player it follows (the Defend Falconer setting): its prey is whatever hurt them, and once that is
+	// dead or gone the hunt ends
+	private bool m_defending;
+
 	// A wild falcon in the air that spots food on the ground (while hungry and not wary of anyone) flies down to it,
 	// lands beside it and walks over to eat it, as the game's own eating only finds food a few metres away
 	private const float FoodSpotRange = 20f;
@@ -200,6 +258,7 @@ public class FalconFlightBehavior : MonoBehaviour
 			m_nview.Register<bool>("RPC_CommandLand", RPC_CommandLand);
 			m_nview.Register("RPC_CommandTakeoff", RPC_CommandTakeoff);
 			m_nview.Register("RPC_CommandHunt", RPC_CommandHunt);
+			m_nview.Register<ZDOID, bool>("RPC_CommandDefend", RPC_CommandDefend);
 			m_nview.Register<int>("RPC_PlayWhistleSFX", RPC_PlayWhistleSFX);
 		}
 		if (m_animator != null)
@@ -265,6 +324,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_monsterAI = GetComponent<MonsterAI>();
 		m_body = GetComponent<Rigidbody>();
 		m_nview = GetComponent<ZNetView>();
+		m_loot = GetComponent<FalconLoot>();
 		Transform transform = base.transform.Find("Visual");
 		if (transform != null)
 		{
@@ -480,8 +540,43 @@ public class FalconFlightBehavior : MonoBehaviour
 			UpdateFollowFlightAngle();
 			OrientTowardOwner();
 			TryFixConsumeItems();
+			PublishState();
 			PeriodicDebugLog();
 		}
+	}
+
+	// What it is doing, saved for every game to show (only when it changes)
+	private void PublishState()
+	{
+		if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
+		{
+			return;
+		}
+		FalconState state = FalconState.Following;
+		if (m_followState == FollowFlightState.Hunting)
+		{
+			state = m_defending ? FalconState.Defending : m_huntPhase == HuntPhase.Retrieving ? FalconState.Retrieving : m_huntPhase == HuntPhase.Delivering ? FalconState.Returning : FalconState.Hunting;
+		}
+		else if (m_summonedLanding && m_followState == FollowFlightState.Landing)
+		{
+			// Called to the arm, or coming back to it after a hunt
+			state = FalconState.Returning;
+		}
+		SetState(state);
+	}
+
+	private void SetState(FalconState state)
+	{
+		if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner() && m_nview.GetZDO().GetInt(ZDO_STATE) != (int)state)
+		{
+			m_nview.GetZDO().Set(ZDO_STATE, (int)state);
+		}
+	}
+
+	/// <summary>What the falcon is doing, as the game running it last saved it.</summary>
+	internal static FalconState GetState(ZNetView view)
+	{
+		return view != null && view.IsValid() ? (FalconState)view.GetZDO().GetInt(ZDO_STATE) : FalconState.Following;
 	}
 
 	private void LateUpdate()
@@ -1180,6 +1275,9 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			return;
 		}
+		// Down on the ground, out of a hunt: whatever it still carries goes to the player (or drops)
+		HandOverLoot();
+		m_defending = false;
 		if (m_character != null)
 		{
 			m_character.m_flyTurnSpeed = 12f;
@@ -1221,11 +1319,55 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 		m_followState = FollowFlightState.Grounded;
 		m_huntTarget = null;
+		m_defending = false;
+		m_lootTarget = null;
+		// (Loot it carries is left to FalconLoot: given over first when it goes onto the arm, dropped if it is unloaded
+		// or another game runs it now)
 		// A call to the arm is answered (or dropped) once it is off flying
 		m_summonedLanding = false;
 		if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
 		{
 			m_nview.GetZDO().Set(ZDO_FLIGHT_MODE, 0);
+			SetState(FalconState.Following);
+		}
+	}
+
+	// The loot it carries: to the player it follows when they are close, otherwise dropped where it is
+	private void HandOverLoot()
+	{
+		FalconLoot loot = Loot;
+		if (loot == null || (!loot.IsCarrying && !loot.HasPending))
+		{
+			return;
+		}
+		Player player = GetFollowPlayer();
+		if (player != null && Vector3.Distance(player.transform.position, base.transform.position) < DeliverOnLandingRange)
+		{
+			DeliverLoot(player);
+		}
+		else
+		{
+			loot.ReleaseAll();
+		}
+	}
+
+	/// <summary>Gives the player any loot it carries (as it lands on their arm).</summary>
+	internal void HandOverLootTo(Player player)
+	{
+		FalconLoot loot = Loot;
+		if (loot != null && (loot.IsCarrying || loot.HasPending))
+		{
+			DeliverLoot(player);
+		}
+	}
+
+	// Gives the player the loot, and tells them what it brought
+	private void DeliverLoot(Player player)
+	{
+		string brought = Loot?.DeliverTo(player);
+		if (brought != null)
+		{
+			FalconNames.Tell(player, m_character, "loot_back", brought);
 		}
 	}
 
@@ -1329,6 +1471,12 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	private void CommandHuntInternal()
 	{
+		// (The player's game has already told them if it is night or a storm: refused here too, as the game running the
+		// falcon may see the weather change a moment apart)
+		if (!FalconWeather.CanHunt())
+		{
+			return;
+		}
 		StartHunt(commanded: true);
 	}
 
@@ -1352,6 +1500,9 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_huntSearchTimer = 0f;
 		m_huntStruckTarget = false;
 		m_huntKills = 0;
+		m_huntEndMessage = null;
+		m_defending = false;
+		m_lootTarget = null;
 		SetHuntPhase(HuntPhase.Searching);
 		TransitionTo(FollowFlightState.Hunting);
 		Jotunn.Logger.LogDebug("[FalconFlight] Hunt started " + (commanded ? "by the player" : "by itself"));
@@ -1365,11 +1516,113 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// The player it follows was hurt by <paramref name="attacker"/>: it dives at it until it is dead or gone (the Defend
+	/// Falconer setting). From the arm (<paramref name="fromArm"/>) it comes back to the arm after.
+	/// </summary>
+	internal void CommandDefend(Character attacker, bool fromArm)
+	{
+		ZDOID target = attacker != null ? attacker.GetZDOID() : ZDOID.None;
+		if (target.IsNone())
+		{
+			return;
+		}
+		if (m_nview != null && m_nview.IsValid() && !m_nview.IsOwner())
+		{
+			m_nview.InvokeRPC("RPC_CommandDefend", target, fromArm);
+		}
+		else
+		{
+			CommandDefendInternal(target, fromArm);
+		}
+	}
+
+	private void RPC_CommandDefend(long sender, ZDOID target, bool fromArm)
+	{
+		if (!(m_nview == null) && m_nview.IsOwner() && IsAuthorizedCommander(sender))
+		{
+			CommandDefendInternal(target, fromArm);
+		}
+	}
+
+	private void CommandDefendInternal(ZDOID targetId, bool fromArm)
+	{
+		if (!(MainConfig.defendEnabled?.Value ?? false) || m_character == null || m_character.IsDead() || ZNetScene.instance == null)
+		{
+			return;
+		}
+		Player player = GetFollowPlayer();
+		GameObject targetObject = ZNetScene.instance.FindInstance(targetId);
+		Character target = targetObject != null ? targetObject.GetComponent<Character>() : null;
+		if (player == null || !IsDefendTarget(target, player))
+		{
+			return;
+		}
+		// Already defending against an attacker still alive: it keeps at that one
+		if (m_followState == FollowFlightState.Hunting && m_defending && m_huntTarget != null && !m_huntTarget.IsDead())
+		{
+			return;
+		}
+		if (m_followState != FollowFlightState.Hunting)
+		{
+			// (Night and storms don't stop it defending)
+			StartHunt(commanded: fromArm);
+			if (m_followState != FollowFlightState.Hunting)
+			{
+				return;
+			}
+		}
+		// Out hunting already: the attacker comes first (it still comes back to the arm after, if it was sent from it)
+		m_defending = true;
+		m_lootTarget = null;
+		m_huntTarget = target;
+		m_huntTargetLastPosition = target.transform.position;
+		m_huntTime = 0f;
+		m_huntStruckTarget = false;
+		SetHuntPhase(HuntPhase.Stalking);
+		Jotunn.Logger.LogDebug("[FalconFlight] Defending " + player.GetPlayerName() + " from " + target.name);
+	}
+
+	/// <summary>A creature it defends the player from: alive, near them, and not a player, a tamed creature or a falcon.</summary>
+	internal bool IsDefendTarget(Character target, Player player)
+	{
+		return target != null && player != null && target != m_character && !target.IsDead() && !target.IsPlayer() && !target.IsTamed()
+			&& !target.gameObject.name.StartsWith(AddPrefabs.FalconName) && Vector3.Distance(target.transform.position, player.transform.position) <= HuntRange();
+	}
+
 	private void UpdateHunt(Player player)
 	{
 		float dt = Time.deltaTime;
 		m_huntTime += dt;
 		m_huntPhaseTimer += dt;
+
+		if (m_huntPhase == HuntPhase.Retrieving)
+		{
+			UpdateRetrieve(player);
+			return;
+		}
+		if (m_huntPhase == HuntPhase.Delivering)
+		{
+			UpdateDeliver(player);
+			return;
+		}
+
+		// Night has fallen or a storm has started: no more hunting (defending goes on)
+		if (!m_defending)
+		{
+			string refusal = FalconWeather.Refusal();
+			if (refusal != null)
+			{
+				m_huntTarget = null;
+				EndHunt(player, refusal);
+				return;
+			}
+		}
+
+		if (m_huntTarget != null)
+		{
+			m_huntTargetLastPosition = m_huntTarget.transform.position;
+		}
 
 		// The prey is gone: killed (a dead animal disappears) or out of reach
 		if (m_huntTarget == null && m_huntPhase != HuntPhase.Searching)
@@ -1380,7 +1633,7 @@ public class FalconFlightBehavior : MonoBehaviour
 			}
 			else
 			{
-				SetHuntPhase(HuntPhase.Searching);
+				LoseTarget(player);
 			}
 		}
 		else if (m_huntTarget != null)
@@ -1393,29 +1646,41 @@ public class FalconFlightBehavior : MonoBehaviour
 				}
 				else
 				{
-					m_huntTarget = null;
-					SetHuntPhase(HuntPhase.Searching);
+					LoseTarget(player);
 				}
 			}
 			else if (Vector3.Distance(m_huntTarget.transform.position, player.transform.position) > HuntRange() * 1.5f)
 			{
-				m_huntTarget = null;
-				SetHuntPhase(HuntPhase.Searching);
+				LoseTarget(player);
 			}
 			else if (m_huntTime > HuntTimeout)
 			{
 				// Can't catch this one: leave it be and look for another
 				Jotunn.Logger.LogDebug("[FalconFlight] Hunt: gave up on " + m_huntTarget.name);
-				m_huntGaveUpOn = m_huntTarget;
-				m_huntGaveUpUntil = Time.time + GaveUpMemory;
-				m_huntTarget = null;
-				SetHuntPhase(HuntPhase.Searching);
+				if (!m_defending)
+				{
+					m_huntGaveUpOn = m_huntTarget;
+					m_huntGaveUpUntil = Time.time + GaveUpMemory;
+				}
+				LoseTarget(player);
 			}
+		}
+
+		// The hunt ended above, or it went down for the loot
+		if (m_followState != FollowFlightState.Hunting || m_huntPhase == HuntPhase.Retrieving || m_huntPhase == HuntPhase.Delivering)
+		{
+			return;
 		}
 
 		switch (m_huntPhase)
 		{
 		case HuntPhase.Searching:
+			if (m_defending)
+			{
+				// (Its attacker is dealt with above; nothing else to defend against)
+				EndHunt(player, null);
+				break;
+			}
 			m_huntIdleTime += dt;
 			m_huntSearchTimer -= dt;
 			if (m_huntSearchTimer <= 0f)
@@ -1424,6 +1689,7 @@ public class FalconFlightBehavior : MonoBehaviour
 				m_huntTarget = FindPrey(player);
 				if (m_huntTarget != null)
 				{
+					m_huntTargetLastPosition = m_huntTarget.transform.position;
 					m_huntIdleTime = 0f;
 					m_huntTime = 0f;
 					m_huntStruckTarget = false;
@@ -1439,7 +1705,7 @@ public class FalconFlightBehavior : MonoBehaviour
 				{
 					LogNearbyCreatures(player);
 				}
-				EndHunt(player, m_huntKills > 0 ? null : "$falcon_hunt_none");
+				EndHunt(player, m_huntKills > 0 ? null : "hunt_none");
 			}
 			break;
 		case HuntPhase.Stalking:
@@ -1472,17 +1738,159 @@ public class FalconFlightBehavior : MonoBehaviour
 		}
 	}
 
-	// A kill: tell the player, then climb back up and look for the next one
+	// Its prey got away (or died without its help): it looks for another, or, defending, its work is done
+	private void LoseTarget(Player player)
+	{
+		m_huntTarget = null;
+		if (m_defending)
+		{
+			EndHunt(player, null);
+		}
+		else
+		{
+			SetHuntPhase(HuntPhase.Searching);
+		}
+	}
+
+	// A kill: tell the player and count it toward its level, then (hunting) go down for the loot or look for the next
+	// prey, or (defending) go back
 	private void OnKill(Player player)
 	{
 		m_huntKills++;
 		Jotunn.Logger.LogDebug($"[FalconFlight] Hunt: kill {m_huntKills}");
-		Tell(player, "$falcon_hunt_kill");
+		FalconNames.Tell(player, m_character, "hunt_kill");
+		FalconLevel.AddKill(m_character, player);
 		m_huntTarget = null;
 		m_huntStruckTarget = false;
 		m_huntIdleTime = 0f;
 		m_huntSearchTimer = KillPause;
+		if (m_defending)
+		{
+			EndHunt(player, null);
+			return;
+		}
+		if ((MainConfig.bringBackLoot?.Value ?? true) && Loot != null && ZNet.instance != null)
+		{
+			m_lootSpot = m_huntTargetLastPosition;
+			m_lootSinceTicks = ZNet.instance.GetTime().Ticks - TimeSpan.FromSeconds(LootTimeMargin).Ticks;
+			m_lootTarget = null;
+			m_lootSearchTimer = 0f;
+			m_lootSeen = false;
+			SetHuntPhase(HuntPhase.Retrieving);
+			return;
+		}
 		SetHuntPhase(HuntPhase.Searching);
+	}
+
+	// Down at its kill: waits for the loot, then picks each item up; then back to hunting
+	private void UpdateRetrieve(Player player)
+	{
+		FalconLoot loot = Loot;
+		if (loot == null || m_huntPhaseTimer > LootMaxTime || Vector3.Distance(m_lootSpot, player.transform.position) > HuntRange() * 1.5f)
+		{
+			FinishRetrieve();
+			return;
+		}
+		if (m_lootTarget != null && (!IsLootFor(m_lootTarget) || FalconLoot.IsClaimed(m_lootTarget)))
+		{
+			m_lootTarget = null;
+		}
+		if (m_lootTarget == null)
+		{
+			m_lootSearchTimer -= Time.deltaTime;
+			if (m_lootSearchTimer > 0f)
+			{
+				return;
+			}
+			m_lootSearchTimer = LootSearchInterval;
+			m_lootTarget = FindLoot();
+			if (m_lootTarget != null)
+			{
+				m_lootSeen = true;
+			}
+			else if ((m_lootSeen && !loot.HasPending) || (!m_lootSeen && m_huntPhaseTimer > LootWaitTime))
+			{
+				// All picked up (an item still being handed over is waited for, up to FalconLoot's limit), or nothing came
+				FinishRetrieve();
+			}
+			return;
+		}
+		Vector3 to = m_lootTarget.transform.position - base.transform.position;
+		if (new Vector2(to.x, to.z).magnitude < LootGrabDistance && Mathf.Abs(to.y) < LootGrabHeight)
+		{
+			loot.Grab(m_lootTarget);
+			m_lootTarget = null;
+			m_lootSearchTimer = 0f;
+		}
+	}
+
+	private void FinishRetrieve()
+	{
+		m_lootTarget = null;
+		m_huntIdleTime = 0f;
+		m_huntSearchTimer = KillPause;
+		SetHuntPhase(HuntPhase.Searching);
+	}
+
+	// The nearest item of its kill's loot not picked up yet (by it or another falcon)
+	private ItemDrop FindLoot()
+	{
+		Collider[] colliders = Physics.OverlapSphere(m_lootSpot, LootSearchRadius, LayerMask.GetMask("item"));
+		ItemDrop nearest = null;
+		float nearestDistance = float.MaxValue;
+		foreach (Collider collider in colliders)
+		{
+			ItemDrop item = (collider.attachedRigidbody != null) ? collider.attachedRigidbody.GetComponent<ItemDrop>() : null;
+			if (item == null || !IsLootFor(item) || FalconLoot.IsClaimed(item))
+			{
+				continue;
+			}
+			float distance = Vector3.Distance(item.transform.position, base.transform.position);
+			if (distance < nearestDistance)
+			{
+				nearest = item;
+				nearestDistance = distance;
+			}
+		}
+		return nearest;
+	}
+
+	// Dropped near its kill since it was killed: a loose item (not one placed as a piece), still in the world
+	private bool IsLootFor(ItemDrop item)
+	{
+		if (item == null || item.IsPiece() || item.GetComponent<Rigidbody>() == null)
+		{
+			return false;
+		}
+		ZNetView view = item.GetComponent<ZNetView>();
+		if (view == null || !view.IsValid() || view.GetZDO().GetLong(ZDOVars.s_spawnTime, 0L) < m_lootSinceTicks)
+		{
+			return false;
+		}
+		return Vector3.Distance(item.transform.position, m_lootSpot) < LootSearchRadius * 2f;
+	}
+
+	// The hunt is over and it carries loot: to the player first
+	private void UpdateDeliver(Player player)
+	{
+		FalconLoot loot = Loot;
+		if (loot == null || (!loot.IsCarrying && !loot.HasPending))
+		{
+			// (Taken from it meanwhile, by a player picking it up)
+			FinishHunt(player, m_huntEndMessage);
+			return;
+		}
+		if (Vector3.Distance(base.transform.position, DeliverSpot(player)) < DeliverDistance || m_huntPhaseTimer > DeliverTimeout)
+		{
+			DeliverLoot(player);
+			FinishHunt(player, m_huntEndMessage);
+		}
+	}
+
+	// In front of the player, at about their head's height
+	private static Vector3 DeliverSpot(Player player)
+	{
+		return player.transform.position + player.transform.forward * 1.2f + Vector3.up * 1.8f;
 	}
 
 	private void SetHuntPhase(HuntPhase phase)
@@ -1491,30 +1899,45 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_huntPhaseTimer = 0f;
 	}
 
+	// The hunt is over (with the message, falcon_<message>, for a player who sent it off): it takes any loot it carries
+	// to the player first
 	private void EndHunt(Player player, string message)
+	{
+		m_huntTarget = null;
+		m_defending = false;
+		m_lootTarget = null;
+		FalconLoot loot = Loot;
+		if (loot != null && (loot.IsCarrying || loot.HasPending) && m_huntPhase != HuntPhase.Delivering)
+		{
+			m_huntEndMessage = message;
+			SetHuntPhase(HuntPhase.Delivering);
+			Jotunn.Logger.LogDebug("[FalconFlight] Hunt over: taking the loot to " + player.GetPlayerName());
+			return;
+		}
+		FinishHunt(player, message);
+	}
+
+	private void FinishHunt(Player player, string message)
 	{
 		Jotunn.Logger.LogDebug($"[FalconFlight] Hunt over: {m_huntKills} kill(s) ({message ?? "no message"})");
 		m_huntTarget = null;
+		m_defending = false;
+		m_lootTarget = null;
+		m_huntEndMessage = null;
 		m_autoHuntCooldown = AutoHuntCooldown;
+		SetHuntPhase(HuntPhase.Searching);
 		TransitionTo(FollowFlightState.Orbiting);
 		InitOrbit(player);
 		if (m_huntCommanded)
 		{
-			Tell(player, message);
+			FalconNames.Tell(player, m_character, message);
 			// Back to the arm, as a falconer's bird would
 			GetComponent<ShoulderFalcon>()?.ReturnToArm(player);
 		}
 	}
 
-	private static void Tell(Player player, string message)
-	{
-		if (message != null && player == Player.m_localPlayer)
-		{
-			player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(message), 0, null);
-		}
-	}
-
-	// While it follows the player: off after any prey that comes within hunting range, unless called to the arm
+	// While it follows the player: off after any prey that comes within hunting range, unless called to the arm (or it
+	// is night or a storm)
 	private void TryAutoHunt(Player player)
 	{
 		if (!(MainConfig.autoHunt?.Value ?? true) || m_summonedLanding)
@@ -1532,6 +1955,10 @@ public class FalconFlightBehavior : MonoBehaviour
 			return;
 		}
 		m_autoHuntCheckTimer = AutoHuntCheckInterval;
+		if (!FalconWeather.CanHunt())
+		{
+			return;
+		}
 		Character prey = FindPrey(player);
 		if (prey != null)
 		{
@@ -1591,7 +2018,8 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	private void Strike(Character prey)
 	{
-		float damage = (MainConfig.huntDamage?.Value ?? 10f) * (1f + 0.5f * (m_character.GetLevel() - 1));
+		// Half as much again for each star, and more for each level
+		float damage = (MainConfig.huntDamage?.Value ?? 10f) * (1f + 0.5f * (m_character.GetLevel() - 1)) * FalconLevel.DamageMultiplier(m_character);
 		HitData hit = new HitData();
 		hit.m_damage.m_slash = damage;
 		hit.m_point = prey.GetCenterPoint();
@@ -1605,14 +2033,39 @@ public class FalconFlightBehavior : MonoBehaviour
 		Jotunn.Logger.LogDebug($"[FalconFlight] Hunt: struck {prey.name} for {damage:F0}");
 	}
 
-	private static float HuntRange() => MainConfig.huntRange?.Value ?? 40f;
+	/// <summary>How far from the player it hunts (and defends them): the Hunt Range setting, and more for its level.</summary>
+	internal float HuntRange() => (MainConfig.huntRange?.Value ?? 40f) + FalconLevel.RangeBonus(m_character);
 
 	private Vector3 ComputeHuntVelocity(Vector3 playerPosition, float flySlowSpeed, float flyFastSpeed)
 	{
 		Vector3 target;
 		float speed;
+		// The least height above the ground it keeps on the way
+		float clearance = 3f;
 		Character prey = m_huntTarget;
-		if (prey == null || m_huntPhase == HuntPhase.Searching)
+		if (m_huntPhase == HuntPhase.Retrieving)
+		{
+			if (m_lootTarget != null)
+			{
+				// Down to the item
+				target = m_lootTarget.transform.position + Vector3.up * LootApproachHeight;
+				clearance = LootApproachHeight * 0.75f;
+			}
+			else
+			{
+				// Small circles over the kill while the loot comes
+				target = m_lootSpot + new Vector3(Mathf.Sin(m_orbitAngle * 2f) * LootWaitRadius, LootWaitHeight, Mathf.Cos(m_orbitAngle * 2f) * LootWaitRadius);
+			}
+			speed = flySlowSpeed;
+		}
+		else if (m_huntPhase == HuntPhase.Delivering)
+		{
+			Player player = GetFollowPlayer();
+			target = player != null ? DeliverSpot(player) : playerPosition + Vector3.up * 1.8f;
+			clearance = 1f;
+			speed = flyFastSpeed;
+		}
+		else if (prey == null || m_huntPhase == HuntPhase.Searching)
 		{
 			// Wide, high circles over the player
 			target = playerPosition + new Vector3(Mathf.Sin(m_orbitAngle) * HuntSearchRadius, HuntSearchAltitude, Mathf.Cos(m_orbitAngle) * HuntSearchRadius);
@@ -1637,7 +2090,7 @@ public class FalconFlightBehavior : MonoBehaviour
 			speed = flyFastSpeed;
 		}
 		float ground = (ZoneSystem.instance != null) ? ZoneSystem.instance.GetGroundHeight(target) : target.y;
-		target.y = Mathf.Max(target.y, ground + 3f);
+		target.y = Mathf.Max(target.y, ground + clearance);
 		Vector3 to = target - base.transform.position;
 		float distance = to.magnitude;
 		speed = Mathf.Lerp(flySlowSpeed * 0.5f, speed, Mathf.Clamp01(distance / 10f));

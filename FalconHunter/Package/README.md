@@ -23,11 +23,18 @@ Thank you for your support, and happy gaming! ⚔️  ...... (A Paypal account i
 * **Wild falcons:** spawn by day, in groups of one or two, with up to two stars: a one-star falcon is dark, a two-star falcon white. They drop 2-4 Feathers.
 * **Taming:** feed them Raw Meat, Deer Meat, Neck Tails or Hare Meat. A hungry wild falcon spots meat on the ground from up to 20 m away and flies down to eat it, as long as it hasn't seen you: drop the meat, then step back or keep out of sight.
 * **Falcon Egg:** buy one from any trader (Haldor, Hildir or the Bog Witch) for 50 Coins (Price setting). Eggs only hatch in a Falcon Nesting Box. Water destroys an egg lying on the ground.
+* **Falconry Glove:** craft it at a Workbench from 6 Leather Scraps and 2 Deer Hide and wear it in the utility slot: the left one of the Bjorn claws, a fur-ridged leather gauntlet, on your falcon arm. It only looks; your falcon perches on your arm with or without it.
 * **Falcon Nesting Box:** build it with the Hammer (Misc tab), near a Workbench, from 10 Wood and 4 Stone. Use it (**[E]**) with a Falcon Egg in your inventory to place the egg on its gravel; a box holds up to three. Each egg hatches after the Hatch Time into a tamed falcon with the egg's stars, which waits on one of the box's three perches, facing out, until you call it: tap or hold **[End]**, or Use it to have it follow you. With every perch taken, it hatches on the ground in front of the box and follows the nearest player. Only the box's builder can place eggs in it, and destroying the box drops its eggs.
 * **Following and flight:** a tamed falcon that follows you flies circles around you, swoops, and lands when you stand still.
 * **Portals:** falcons following you (within 50 m, so one out hunting comes too) go through portals with you and arrive beside you. A falcon on your arm stays on it; one waiting on a nesting box perch, or told to stay, is left behind.
 * **Perch on your arm:** hold **[End]** and you raise your left arm, falconer style, for your falcon to land on; hold it again to set the falcon down. Other players see it too, and your arm drops while you attack, block, dodge, sit or swim.
-* **Hunting:** tap **[End]** and your falcon flies off (from your arm, or from wherever it is) to hunt the nearest wild Boar, Deer, Neck, Hare, Greyling, Greydwarf or Deathsquito (each can be turned off in the settings). It stoops on each one until it makes a kill, then goes after the next, until there is nothing left within range; then it flies back to your arm. A falcon following you also hunts by itself when prey comes within range, then goes on following you (Auto Hunt setting). Kills drop their loot where they fall. It leaves tamed creatures alone. Greylings, Greydwarfs and Deathsquitos fight back, so a falcon can be hurt or killed hunting them.
+* **Hunting:** tap **[End]** and your falcon flies off (from your arm, or from wherever it is) to hunt the nearest wild Boar, Deer, Neck, Hare, Greyling, Greydwarf or Deathsquito (each can be turned off in the settings). It stoops on each one until it makes a kill, then goes after the next, until there is nothing left within range; then it flies back to your arm. A falcon following you also hunts by itself when prey comes within range, then goes on following you (Auto Hunt setting). It leaves tamed creatures alone. Greylings, Greydwarfs and Deathsquitos fight back, so a falcon can be hurt or killed hunting them.
+* **Bringing back the loot:** after each kill the falcon flies down, waits for the body to drop its loot, picks it all up and carries it in its talons. When the hunt is over it brings it to you: into your inventory when there is room, otherwise at your feet (Bring Back Loot setting; off, the loot stays where the kill fell).
+* **Night and storms:** a falcon won't hunt at night or in a storm (a thunderstorm, a snowstorm, or the Mistlands' and Ashlands' storms). Sent off then, it tells you so and stays put; a hunt still going when night falls or a storm starts ends, and the falcon comes back (Hunt At Night and Hunt In Storms settings).
+* **Levels:** every kill counts toward the falcon's level, shown when you look at it ("Level 3 (18 kills)"). Level 2 takes 5 kills, level 3 15, level 4 30, and so on, up to level 10, and each level above 1 gives it 10% more strike damage, 10% more health and 2 m more hunt range (all in the Levelling settings). You are told when it reaches a new level.
+* **Names:** rename a tamed falcon as you would any tamed creature: hold **[Left Shift]** (the Alt Place key) and press **[E]** on it. The name shows when you look at it, in the status panel and in its messages ("Skadi made a kill").
+* **Defending you:** optional, off by default (Defend Falconer setting). A falcon that follows you, or sits on your arm, dives at any creature that hurts you, until it is dead or gets away, then goes back to following you (or back to your arm). It never attacks players or tamed creatures, and night and storms don't stop it.
+* **Status panel:** a small panel on the left of the screen shows each falcon following you: its name, level, health, how far away it is, and what it is doing (following, hunting, fetching loot, returning, defending, on your arm). It hides with the rest of the HUD. To move it, open the Escape menu and drag it with the left mouse button (or set Position X and Y in the Status HUD settings, where you can also turn it off).
 * **Breeding:** optional, off by default. Two fed, tamed falcons near each other breed, and one lays an egg; placed in a nesting box, it hatches into a tamed falcon with the same stars as the falcon that laid it.
 * **Multiplayer:** everyone, including the server, needs the mod.
 * **Translated:** the text is in `BepInEx/config/FalconHunter/Translations`, one folder per language, and you can edit it there.
@@ -44,6 +51,9 @@ Settings are in `BepInEx/config/MagicMike.FalconHunter.cfg`, press F7, in game o
 | Falcon | Health | 40 (10 to 1000) |
 | Falcon Perch | Mount Key | End |
 | | Hold Threshold | 0.4 (0.2 to 1) |
+| Status HUD | Show | On |
+| | Position X | 0.01 (0 to 1) |
+| | Position Y | 0.7 (0 to 1) |
 | Hunting | Auto Hunt | On |
 | | Strike Damage | 10 (1 to 100) |
 | | Hunt Range | 40 (10 to 100) |
@@ -54,6 +64,16 @@ Settings are in `BepInEx/config/MagicMike.FalconHunter.cfg`, press F7, in game o
 | | Hunt Greyling | On |
 | | Hunt Greydwarf | On |
 | | Hunt Deathsquito | On |
+| | Bring Back Loot | On |
+| | Hunt At Night | Off |
+| | Hunt In Storms | Off |
+| Defend | Defend Falconer | Off |
+| Levelling | Enabled | On |
+| | Kills Per Level | 5 (1 to 100) |
+| | Max Level | 10 (1 to 50) |
+| | Damage Per Level | 10 (0 to 100, percent) |
+| | Health Per Level | 10 (0 to 100, percent) |
+| | Range Per Level | 2 (0 to 10, metres) |
 | Taming | Taming Time | 120 (30 to 600) |
 | Egg | Price | 50 (1 to 1000) |
 | | Hatch Time | 120 (10 to 600) |
@@ -65,7 +85,7 @@ Settings are in `BepInEx/config/MagicMike.FalconHunter.cfg`, press F7, in game o
 | | Spawn Interval | 150 (10 to 3600) |
 | | Maximum | 4 (1 to 20) |
 
-Falcon, Hunting, Taming, Egg, Breeding and Wild Spawns settings are synced from the server; the others are local.
+Falcon, Hunting, Defend, Levelling, Taming, Egg, Breeding and Wild Spawns settings are synced from the server; the others are local.
 
 <br>
 

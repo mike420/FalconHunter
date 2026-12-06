@@ -20,6 +20,19 @@ internal static class MainConfig
 	// The creatures (prefab names) the falcon can hunt, each with a setting to turn it on or off
 	public static readonly string[] PreyNames = { "Boar", "Deer", "Neck", "Hare", "Greyling", "Greydwarf", "Deathsquito" };
 	private static readonly Dictionary<string, ConfigEntry<bool>> huntPrey = new Dictionary<string, ConfigEntry<bool>>();
+	public static ConfigEntry<bool> bringBackLoot;
+	public static ConfigEntry<bool> huntAtNight;
+	public static ConfigEntry<bool> huntInStorms;
+	public static ConfigEntry<bool> defendEnabled;
+	public static ConfigEntry<bool> levellingEnabled;
+	public static ConfigEntry<int> killsPerLevel;
+	public static ConfigEntry<int> maxLevel;
+	public static ConfigEntry<float> damagePerLevel;
+	public static ConfigEntry<float> healthPerLevel;
+	public static ConfigEntry<float> rangePerLevel;
+	public static ConfigEntry<bool> hudShow;
+	public static ConfigEntry<float> hudPositionX;
+	public static ConfigEntry<float> hudPositionY;
 	public static ConfigEntry<float> tamingTime;
 	public static ConfigEntry<int> eggPrice;
 	public static ConfigEntry<float> hatchTime;
@@ -46,6 +59,10 @@ internal static class MainConfig
 		mountKey = config.BindConfigInOrder("Falcon Perch", "Mount Key", defaultValue: new KeyboardShortcut(KeyCode.End), "Tap to send your falcon hunting (off your arm, or from wherever it is); hold to call it to your raised left arm, or to set it down when it is already there. Local setting.", synced: false, sectionOrder: true, settingOrder: true);
 		shoulderHoldTime = config.BindConfigInOrder("Falcon Perch", "Hold Threshold", defaultValue: 0.4f, "Seconds to hold the mount key for it to count as a hold (a shorter press sends the falcon hunting). Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0.2f, 1f));
 
+		hudShow = config.BindConfigInOrder("Status HUD", "Show", defaultValue: true, "Shows a small panel with each falcon following you: its name, level, health and what it is doing. Local setting.", synced: false, sectionOrder: true, settingOrder: true);
+		hudPositionX = config.BindConfigInOrder("Status HUD", "Position X", defaultValue: 0.01f, "Where the panel's top left corner is, across the screen (0: left edge, 1: right edge). You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 1f));
+		hudPositionY = config.BindConfigInOrder("Status HUD", "Position Y", defaultValue: 0.7f, "Where the panel's top left corner is, up the screen (0: bottom edge, 1: top edge). You can also drag the panel while the Escape menu is open. Local setting.", synced: false, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 1f));
+
 		autoHunt = config.BindConfigInOrder("Hunting", "Auto Hunt", defaultValue: true, "A tamed falcon that follows you goes after any creature it hunts (those turned on below) within the hunt range by itself, then goes on following you.", synced: true, sectionOrder: true, settingOrder: true);
 		huntDamage = config.BindConfigInOrder("Hunting", "Strike Damage", defaultValue: 10f, "Damage of each of the falcon's strikes (half as much again for each star). Boar, Deer, Hare and Deathsquito have 10 health, Neck 5, Greyling 20, Greydwarf 40.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(1f, 100f));
 		huntRange = config.BindConfigInOrder("Hunting", "Hunt Range", defaultValue: 40f, "How far from you (metres) the falcon looks for creatures to hunt.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(10f, 100f));
@@ -54,6 +71,18 @@ internal static class MainConfig
 		{
 			huntPrey[prey] = config.BindConfigInOrder("Hunting", "Hunt " + prey, defaultValue: true, "The falcon hunts wild " + prey + " (sent hunting, or by itself while following you).", synced: true, sectionOrder: true, settingOrder: true);
 		}
+		bringBackLoot = config.BindConfigInOrder("Hunting", "Bring Back Loot", defaultValue: true, "The falcon picks up what each of its kills drops and brings it back to you: into your inventory when there is room, otherwise at your feet. Off: the loot stays where the kill fell.", synced: true, sectionOrder: true, settingOrder: true);
+		huntAtNight = config.BindConfigInOrder("Hunting", "Hunt At Night", defaultValue: false, "The falcon hunts at night too. Off: it won't go hunting at night (sent off, or by itself), and a hunt still going when night falls ends, with the falcon coming back.", synced: true, sectionOrder: true, settingOrder: true);
+		huntInStorms = config.BindConfigInOrder("Hunting", "Hunt In Storms", defaultValue: false, "The falcon hunts in storms (thunderstorms, snowstorms) too. Off: it won't go hunting in one, and a hunt still going when one starts ends, with the falcon coming back.", synced: true, sectionOrder: true, settingOrder: true);
+
+		defendEnabled = config.BindConfigInOrder("Defend", "Defend Falconer", defaultValue: false, "A falcon that follows you, or sits on your arm, dives at any creature that hurts you, until it is dead or gets away, then goes back to following you (or back to your arm). It never attacks players or tamed creatures. Night and storms don't stop it.", synced: true, sectionOrder: true, settingOrder: true);
+
+		levellingEnabled = config.BindConfigInOrder("Levelling", "Enabled", defaultValue: true, "A tamed falcon gains levels from its kills, each one making its strikes, health and hunt range a little greater (the settings below). Kills are counted even while this is off.", synced: true, sectionOrder: true, settingOrder: true);
+		killsPerLevel = config.BindConfigInOrder("Levelling", "Kills Per Level", defaultValue: 5, "Kills for level 2; each level after takes that many more than the one before (5: level 2 at 5 kills, level 3 at 15, level 4 at 30, level 5 at 50).", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<int>(1, 100));
+		maxLevel = config.BindConfigInOrder("Levelling", "Max Level", defaultValue: 10, "The highest level a falcon reaches.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<int>(1, 50));
+		damagePerLevel = config.BindConfigInOrder("Levelling", "Damage Per Level", defaultValue: 10f, "Percent more strike damage for each level above 1.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 100f));
+		healthPerLevel = config.BindConfigInOrder("Levelling", "Health Per Level", defaultValue: 10f, "Percent more health for each level above 1.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 100f));
+		rangePerLevel = config.BindConfigInOrder("Levelling", "Range Per Level", defaultValue: 2f, "Metres added to the hunt range for each level above 1.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(0f, 10f));
 
 		tamingTime = config.BindConfigInOrder("Taming", "Taming Time", defaultValue: 120f, "Seconds to tame a falcon while fed.", synced: true, sectionOrder: true, settingOrder: true, acceptableValues: new AcceptableValueRange<float>(30f, 600f));
 
@@ -71,6 +100,9 @@ internal static class MainConfig
 
 		// Decimal settings rounded (and kept in range) whichever editor sets them
 		MagicMike.ModSettings.ConfigRounding.RoundAll(config);
+		// (The panel's position to a finer step, as dragging it sets it to wherever it is let go)
+		MagicMike.ModSettings.ConfigRounding.Round(hudPositionX, 3);
+		MagicMike.ModSettings.ConfigRounding.Round(hudPositionY, 3);
 
 		CarryOverOldSections(config);
 	}
