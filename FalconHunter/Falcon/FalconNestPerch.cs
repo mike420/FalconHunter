@@ -183,12 +183,7 @@ public class FalconNestPerch : MonoBehaviour
 			return;
 		}
 		m_eatTimer = PerchEatInterval;
-		if (m_tameable == null)
-		{
-			m_tameable = GetComponent<Tameable>();
-		}
-		if (m_ai == null || m_ai.m_consumeItems == null || m_ai.m_consumeItems.Count == 0 || m_character == null || m_character.IsDead()
-			|| !m_character.IsTamed() || m_tameable == null || !m_tameable.IsHungry())
+		if (!WantsToEat())
 		{
 			return;
 		}
@@ -196,6 +191,42 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			EatFromChest();
 		}
+	}
+
+	// Tamed, alive and hungry, and something it eats
+	private bool WantsToEat()
+	{
+		if (m_tameable == null)
+		{
+			m_tameable = GetComponent<Tameable>();
+		}
+		return m_ai != null && m_ai.m_consumeItems != null && m_ai.m_consumeItems.Count > 0 && m_character != null && !m_character.IsDead()
+			&& m_character.IsTamed() && m_tameable != null && m_tameable.IsHungry();
+	}
+
+	/// <summary>
+	/// On a player's arm (in the game running it, that player's): hungry, it eats one piece of its food from that player's
+	/// inventory, as on a perch it eats from a chest (fed and healed). False: not hungry, or nothing there it eats.
+	/// </summary>
+	internal bool EatFromInventory(Player player)
+	{
+		Inventory inventory = player != null ? player.GetInventory() : null;
+		if (inventory == null || !WantsToEat())
+		{
+			return false;
+		}
+		foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+		{
+			if (CanEat(item))
+			{
+				ItemDrop food = item.m_dropPrefab != null ? item.m_dropPrefab.GetComponent<ItemDrop>() : null;
+				string name = item.m_shared.m_name;
+				inventory.RemoveItem(item, 1);
+				Eaten(food, "on the arm, from " + player.GetPlayerName() + "'s inventory (" + name + ")");
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private bool EatFromGround()
@@ -301,7 +332,7 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			m_animator.SetTrigger("consume");
 		}
-		Jotunn.Logger.LogDebug("[NestPerch] " + name + " ate on its perch, " + where);
+		Jotunn.Logger.LogDebug("[NestPerch] " + name + " ate, " + where);
 	}
 
 	// Its piece, if it is loaded in this game. While it isn't, the game's data for the piece's zone is searched (at most

@@ -52,6 +52,10 @@ public class ShoulderFalcon : MonoBehaviour
 	private const float MountRange = 5f;
 
 	private float m_dismountCooldown;
+	// On the arm, hungry, it eats from the player's inventory: checked this often (seconds)
+	private const float ArmEatInterval = 2f;
+	private float m_armEatTimer;
+	private FalconNestPerch m_eater;
 
 	private bool m_loggedKinematicReset;
 
@@ -212,6 +216,10 @@ public class ShoulderFalcon : MonoBehaviour
 					m_defendAfterDismount = ZDOID.None;
 					Dismount(toFlight: true);
 				}
+				else
+				{
+					EatOnArm(localPlayer);
+				}
 			}
 			else
 			{
@@ -232,6 +240,22 @@ public class ShoulderFalcon : MonoBehaviour
 				CheckAutoMount(localPlayer2);
 			}
 		}
+	}
+
+	// Hungry on the arm: it eats its food from the player's inventory (fed, and healed by the meal)
+	private void EatOnArm(Player player)
+	{
+		m_armEatTimer -= Time.deltaTime;
+		if (m_armEatTimer > 0f)
+		{
+			return;
+		}
+		m_armEatTimer = ArmEatInterval;
+		if (m_eater == null)
+		{
+			m_eater = GetComponent<FalconNestPerch>();
+		}
+		m_eater?.EatFromInventory(player);
 	}
 
 	private void LateUpdate()

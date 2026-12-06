@@ -77,6 +77,8 @@
     <Compile Include="Patches\Player_Teleport_FalconFollowers.cs" />
     <Compile Include="Patches\SpawnSystem_GetNrOfZDOInstances_WildFalcons.cs" />
     <Compile Include="Patches\Tameable_Awake_FalconTaming.cs" />
+    <Compile Include="Patches\Tameable_TamingUpdate_FalconToAviary.cs" />
+    <Compile Include="Patches\BaseAI_Flee_FedWildFalcon.cs" />
     <Compile Include="Patches\Tameable_GetHoverText_ShoulderHint.cs" />
     <Compile Include="Patches\Trader_Start_FalconEgg.cs" />
     <Compile Include="Patches\ZSFX_Play_FalconVolume.cs" />

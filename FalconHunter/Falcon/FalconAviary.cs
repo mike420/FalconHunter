@@ -104,6 +104,36 @@ public class FalconAviary : MonoBehaviour, IFalconPerchHolder
 	}
 
 	/// <summary>
+	/// A falcon just tamed (in the game running it) is put on the nearest aviary's free perch, following nobody, and the
+	/// player who tamed it (the nearest) is told. False: no aviary has a perch free (nothing is done).
+	/// </summary>
+	internal static bool SendToFreePerch(Character falcon)
+	{
+		ZNetView view = falcon != null ? falcon.GetComponent<ZNetView>() : null;
+		FalconNestPerch perched = falcon != null ? falcon.GetComponent<FalconNestPerch>() : null;
+		if (view == null || !view.IsValid() || !view.IsOwner() || perched == null || perched.IsPerched())
+		{
+			return false;
+		}
+		FalconAviary aviary = FindFreePerch(falcon.transform.position, out int perch);
+		if (aviary == null)
+		{
+			Jotunn.Logger.LogDebug("[Aviary] " + falcon.name + " tamed, but no aviary perch is free");
+			return false;
+		}
+		Player tamer = Player.GetClosestPlayer(falcon.transform.position, 60f);
+		MonsterAI ai = falcon.GetComponent<MonsterAI>();
+		ai?.SetFollowTarget(null);
+		view.GetZDO().Set(ZDOVars.s_follow, "");
+		perched.PerchOn(aviary, perch);
+		// (Its home spot is the aviary, should it be let go there: the aviary taken down)
+		ai?.SetPatrolPoint();
+		Jotunn.Logger.LogDebug($"[Aviary] {falcon.name} tamed: to {aviary.name}'s perch {perch}");
+		FalconNames.Tell(tamer, falcon, "aviary_go");
+		return true;
+	}
+
+	/// <summary>
 	/// The aviary loaded in this game nearest to <paramref name="from"/> that has a perch free, and that perch
 	/// (null and -1: none has).
 	/// </summary>

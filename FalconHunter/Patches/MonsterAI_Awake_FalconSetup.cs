@@ -52,6 +52,8 @@ internal static class MonsterAI_Awake_FalconSetup
 		ai.m_viewAngle = 90f;
 		ai.m_hearRange = 6f;
 		ai.m_alertRange = 5f;
+		// A wild falcon roams this far round where it spawned (near a player: AddPrefabs' spawn distances), so it is seen
+		ai.m_randomMoveRange = FalconFlightBehavior.WildRoamRange;
 		ZNetScene instance = ZNetScene.instance;
 		if (instance != null)
 		{
@@ -95,7 +97,7 @@ internal static class MonsterAI_Awake_FalconSetup
 				Jotunn.Logger.LogDebug("Falcon SFX: alerted squawk wired");
 			}
 		}
-		Jotunn.Logger.LogDebug("Falcon AI configured: randomFly=true, range=60, airDuration=45, altitude=prefab(5/15/3), consumeSearchInterval=2, fleeIfNotAlerted=true, viewRange=10");
+		Jotunn.Logger.LogDebug("Falcon AI configured: randomFly=true, range=" + FalconFlightBehavior.WildRoamRange + ", airDuration=45, altitude=prefab(5/15/3), consumeSearchInterval=2, fleeIfNotAlerted=true, viewRange=10");
 	}
 
 	private static void SetupFalconCharacter(MonsterAI ai)

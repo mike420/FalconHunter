@@ -103,6 +103,17 @@ public class FalconFlightBehavior : MonoBehaviour
 	private const float WildFoodIgnoreTime = 60f;
 	private float m_wildFoodGroundTime;
 	private float m_wildFoodIgnoreUntil;
+	// How far a wild falcon roams from where it spawned, and circles over where it ate while it is being tamed
+	internal const float WildRoamRange = 30f;
+	private const float TamingCircleRange = 8f;
+	// Fed, it circles this wide over where it ate, this high over the ground there (steered here, at its slow speed)
+	private const float TamingCircleRadius = 10f;
+	private const float TamingCircleHeight = 10f;
+	private bool m_wildTaming;
+	private Vector3 m_tamingAnchor;
+	// A tamed falcon following nobody, gliding down to land (GetSettleDirection), lands this near the ground
+	private const float SettleLandHeight = 1f;
+	private bool m_settling;
 
 	private float m_wildSpeed, m_wildWalkSpeed, m_wildRunSpeed, m_wildFlySlowSpeed, m_wildFlyFastSpeed, m_wildFlyTurnSpeed, m_wildAcceleration;
 
@@ -911,6 +922,7 @@ public class FalconFlightBehavior : MonoBehaviour
 				}
 				Jotunn.Logger.LogDebug($"[FalconFlight] {base.gameObject.name}: TAMED! Speeds boosted (ground={TamedGroundSpeed}/{TamedGroundRunSpeed}, fly=7/14, turn=12, accel=3, maxFlight={m_maxFlightSpeed:F1})");
 			}
+			m_settling = false;
 			if (m_isInFollowFlight)
 			{
 				return;
@@ -921,7 +933,16 @@ public class FalconFlightBehavior : MonoBehaviour
 				m_monsterAI.m_randomMoveRange = 0f;
 				if (IsCharacterFlying())
 				{
-					m_character.m_flying = false;
+					// Following nobody, it waits on the ground: it glides down there (GetSettleDirection) and lands once
+					// down, rather than dropping from the air (as one just tamed, circling, with no aviary perch free)
+					if (HeightAboveSolid() <= SettleLandHeight)
+					{
+						m_character.Land();
+					}
+					else
+					{
+						m_settling = true;
+					}
 				}
 			}
 			else
@@ -946,20 +967,10 @@ public class FalconFlightBehavior : MonoBehaviour
 		bool flag = false;
 		string text = "";
 		Tameable component = GetComponent<Tameable>();
-		if (component != null)
-		{
-			float num = Mathf.Clamp01(component.GetTameness());
-			// Only while it is being tamed (fed, so not hungry): one part tamed that is hungry again flies off to
-			// look for food, rather than waiting on the ground
-			if (num > 0f && !component.IsHungry())
-			{
-				flag = true;
-				text = $"taming in progress ({num * 100f:F0}%)";
-			}
-		}
+		ManageWildTamingFlight(component);
 		// Food by it keeps it down only when it landed for it: hungry, on the ground, and not given up on food (eaten its
 		// fill, it flies off, whatever food is left lying there)
-		bool foodWanted = !flag && !IsCharacterFlying() && Time.time >= m_wildFoodIgnoreUntil && (component == null || component.IsHungry());
+		bool foodWanted = !IsCharacterFlying() && Time.time >= m_wildFoodIgnoreUntil && (component == null || component.IsHungry());
 		if (foodWanted && m_monsterAI.m_consumeItems != null && m_monsterAI.m_consumeItems.Count > 0)
 		{
 			float radius = m_monsterAI.m_consumeRange * 2f;
@@ -1021,10 +1032,50 @@ public class FalconFlightBehavior : MonoBehaviour
 	}
 
 	/// <summary>
+	/// A wild falcon that has eaten (fed: until it is hungry again, the game's fed time) stays in the air circling close over
+	/// the spot where it ate (<see cref="TamingCircleRange"/>), calm, not flying from people, while the game's taming runs
+	/// (then it goes to an aviary: <see cref="Tameable_TamingUpdate_FalconToAviary"/>). Hungry, it roams
+	/// (<see cref="WildRoamRange"/>) round where it spawned, wary of people as wild falcons are.
+	/// </summary>
+	/// <summary>A wild falcon that has eaten and is circling over the spot to be tamed (it doesn't flee then).</summary>
+	internal bool IsFedWild() => m_wildTaming && m_character != null && !m_character.IsTamed();
+
+	private void ManageWildTamingFlight(Tameable tameable)
+	{
+		// From the moment it has eaten (not only once the game's taming, every 3 seconds, has begun, or it is off before
+		// a player gets to it)
+		bool taming = tameable != null && !tameable.IsHungry();
+		if (taming && m_monsterAI.m_targetCreature != null)
+		{
+			// (Nothing to flee from or chase while it is being tamed)
+			m_monsterAI.m_targetCreature = null;
+		}
+		if (taming == m_wildTaming)
+		{
+			return;
+		}
+		m_wildTaming = taming;
+		if (taming)
+		{
+			// (Only in this game's memory: the spot it was spawned at, saved with it, is left as it was)
+			m_monsterAI.m_spawnPoint = base.transform.position;
+			m_tamingAnchor = base.transform.position;
+			m_monsterAI.m_randomMoveRange = TamingCircleRange;
+			m_monsterAI.m_fleeIfNotAlerted = false;
+		}
+		else
+		{
+			m_monsterAI.m_randomMoveRange = WildRoamRange;
+			m_monsterAI.m_fleeIfNotAlerted = true;
+		}
+		Jotunn.Logger.LogDebug("[FalconFlight] " + base.gameObject.name + (taming ? ": fed, circling over where it ate while it is tamed" : ": hungry again, roaming"));
+	}
+
+	/// <summary>
 	/// A wild falcon lives in the air: it comes down only for food (landing by it, see ManageWildFoodSpotting, and kept
-	/// down while there is food by it or it is being tamed). The game's own landing when its time in the air is up is
-	/// switched off, and one on the ground with nothing to eat (fed, landed in an older version, or loaded on the
-	/// ground) takes off again.
+	/// down while it is hungry and there is food by it; being tamed, it circles over the spot: ManageWildTamingFlight). The
+	/// game's own landing when its time in the air is up is switched off, and one on the ground with nothing to eat (fed,
+	/// landed in an older version, or loaded on the ground) takes off again.
 	/// </summary>
 	private void KeepWildFalconAirborne()
 	{
@@ -1155,6 +1206,60 @@ public class FalconFlightBehavior : MonoBehaviour
 			}
 		}
 		return false;
+	}
+
+	/// <summary>
+	/// A fed wild falcon (<see cref="IsFedWild"/>) in the air circles over the spot where it ate: round it at
+	/// <see cref="TamingCircleRadius"/>, <see cref="TamingCircleHeight"/> over the ground there, steered back to the circle
+	/// when off it (the game's own roaming sends it off at full speed once it is a little way from the spot, and on in a
+	/// straight line).
+	/// </summary>
+	internal bool GetTamingCircleDirection(out Vector3 direction)
+	{
+		direction = Vector3.zero;
+		if (!IsFedWild() || !IsCharacterFlying() || m_foodTarget != null)
+		{
+			return false;
+		}
+		Vector3 position = base.transform.position;
+		Vector3 toCenter = m_tamingAnchor - position;
+		toCenter.y = 0f;
+		float distance = toCenter.magnitude;
+		Vector3 inward = distance > 0.01f ? toCenter / distance : base.transform.right;
+		// Round the circle (anticlockwise seen from above), turned in or out toward it
+		Vector3 around = Vector3.Cross(inward, Vector3.up);
+		float pull = Mathf.Clamp((distance - TamingCircleRadius) / TamingCircleRadius, -1f, 3f);
+		Vector3 flat = (around + inward * pull).normalized;
+		float targetY = m_tamingAnchor.y + TamingCircleHeight;
+		float climb = Mathf.Clamp((targetY - position.y) * 0.1f, -0.5f, 0.5f);
+		direction = new Vector3(flat.x, climb, flat.z).normalized;
+		return true;
+	}
+
+	/// <summary>
+	/// A tamed falcon following nobody that is still in the air goes down (and a little ahead, as a bird glides down) to
+	/// the ground or floor below it, to land there (<see cref="ManageFlightSuppression"/>).
+	/// </summary>
+	internal bool GetSettleDirection(out Vector3 direction)
+	{
+		direction = Vector3.zero;
+		if (!m_settling || m_isInFollowFlight || !IsCharacterFlying())
+		{
+			return false;
+		}
+		direction = (Vector3.down + base.transform.forward * 0.35f).normalized;
+		return true;
+	}
+
+	// Its height over the ground, or a floor or roof under it
+	private float HeightAboveSolid()
+	{
+		Vector3 position = base.transform.position;
+		if (ZoneSystem.instance != null && ZoneSystem.instance.GetSolidHeight(position, out float height))
+		{
+			return position.y - height;
+		}
+		return ZoneSystem.instance != null ? position.y - ZoneSystem.instance.GetGroundHeight(position) : 0f;
 	}
 
 	/// <summary>Which way a wild falcon flies while it goes down to food it spotted (false: it isn't).</summary>

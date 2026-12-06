@@ -310,6 +310,9 @@ internal static class AddPrefabs
 		MainConfig.spawnMaximum.SettingChanged += OnSpawnSettingChanged;
 	}
 
+	private const float SpawnRadiusMin = 20f;
+	private const float SpawnRadiusMax = 40f;
+
 	private static void OnSpawnSettingChanged(object sender, EventArgs e) => ApplySpawnSettings();
 
 	// The game's spawn lists hold these same objects, so changes (including a server's values) apply straight away
@@ -321,6 +324,9 @@ internal static class AddPrefabs
 			spawn.m_spawnChance = MainConfig.spawnChance.Value;
 			spawn.m_spawnInterval = MainConfig.spawnInterval.Value;
 			spawn.m_maxSpawned = MainConfig.spawnMaximum.Value;
+			// Spawned this near a player (the game's own: 40 to 80 m), where they can be seen
+			spawn.m_spawnRadiusMin = SpawnRadiusMin;
+			spawn.m_spawnRadiusMax = SpawnRadiusMax;
 		}
 	}
 }

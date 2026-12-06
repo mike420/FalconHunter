@@ -6,6 +6,9 @@ namespace FalconHunter;
 [HarmonyPatch(typeof(Character), "UpdateMotion")]
 internal static class Character_UpdateMotion_FalconFixes
 {
+	// How fast a fed wild falcon circling over where it ate turns to face the way it flies (degrees a second)
+	private const float CircleTurnRate = 180f;
+
 	// Runs for every creature, every physics step: what isn't a falcon is let through on cheap checks alone
 	private static bool Prefix(Character __instance)
 	{
@@ -21,11 +24,29 @@ internal static class Character_UpdateMotion_FalconFixes
 				return false;
 			}
 		}
-		if (__instance.m_flying && FalconFlightBehavior.IsFalcon(__instance) && !__instance.IsTamed())
+		if (__instance.m_flying && FalconFlightBehavior.IsFalcon(__instance))
 		{
-			// Going down to food it spotted: straight there, ignoring the AI's wandering and the altitude limits
+			// Circling over where it ate (wild, fed), going down to food it spotted (wild), or to the ground to wait there
+			// (tamed, following nobody): steered here, ignoring the AI's wandering and the altitude limits
 			FalconFlightBehavior flight = __instance.GetComponent<FalconFlightBehavior>();
-			if (flight != null && flight.GetFoodDiveDirection(out Vector3 dive))
+			if (flight != null && flight.GetTamingCircleDirection(out Vector3 circle))
+			{
+				// Fed, circling over where it ate: at its slow speed, not off at full speed
+				__instance.m_run = false;
+				__instance.m_moveDir = circle;
+				Vector3 heading = new Vector3(circle.x, 0f, circle.z);
+				if (heading.sqrMagnitude > 0.01f)
+				{
+					heading.Normalize();
+					__instance.m_lookDir = heading;
+					// Faces the way it flies: the game's own turning, slow for a falcon, lags round so tight a circle,
+					// and it flew sideways or backwards
+					Quaternion facing = Quaternion.LookRotation(heading, Vector3.up);
+					__instance.transform.rotation = Quaternion.RotateTowards(__instance.transform.rotation, facing, CircleTurnRate * Time.fixedDeltaTime);
+				}
+				return true;
+			}
+			if (flight != null && (flight.GetFoodDiveDirection(out Vector3 dive) || flight.GetSettleDirection(out dive)))
 			{
 				__instance.m_moveDir = dive;
 				Vector3 look = new Vector3(dive.x, 0f, dive.z);
@@ -33,6 +54,10 @@ internal static class Character_UpdateMotion_FalconFixes
 				{
 					__instance.m_lookDir = look.normalized;
 				}
+				return true;
+			}
+			if (__instance.IsTamed())
+			{
 				return true;
 			}
 			Vector3 moveDir = __instance.m_moveDir;

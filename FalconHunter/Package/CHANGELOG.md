@@ -14,12 +14,15 @@
       <li>A falcon following you stays in the air instead of landing when you stand still</li>
       <li>Falcon Aviary: setting a falcon down off your arm sends it to the nearest aviary's free perch, where it waits until called (on the ground if no perch is free)</li>
       <li>A hungry falcon on a perch eats food lying within 10 m, or from a chest that near</li>
+      <li>A hungry falcon on your arm eats its food from your inventory (Raw Meat, Deer Meat, Neck Tail or Hare Meat), healing it</li>
       <li>Sounds settings: a volume for each of the falcon's sounds (chirp, squawk, whistle, hit, death)</li>
       <li>A hungry tamed falcon eats again while following you: it flies down to food it sees near you, eats it, then carries on (the HUD shows Eating)</li>
       <li>Each meal heals a tamed falcon by a quarter of its health; the "+0" that kept floating over a fed falcon is gone</li>
       <li>A hatched falcon is always tamed, and so is any falcon on a nesting box or aviary perch</li>
-      <li>Tamed falcons no longer count toward the Wild Spawns Maximum, so keeping falcons doesn't stop wild ones spawning</li>
-      <li>Wild falcons stay in the air, coming down only for food (or while being tamed)</li>
+      <li>The Wild Spawns Maximum counts only wild falcons within 80 m of you: tamed falcons, and wild ones far off, no longer stop wild ones spawning near you</li>
+      <li>Wild falcons stay in the air, coming down only to eat; once fed they circle calmly over the spot until hungry again</li>
+      <li>A newly tamed wild falcon goes to a free Falcon Aviary perch (with none free, it lands and waits there)</li>
+      <li>Wild falcons spawn 20 to 40 m from you (was 40 to 80 m) and roam closer to where they spawned</li>
       <li>Multiplayer: a falcon following you is run by your own game (no more trailing behind you over the network), and one taken over by another game mid-flight flies on instead of dropping; less work for every creature each frame</li>
       <li>Fixed: settings changed in a config editor such as Configuration Manager (e.g. the Mount Key) are saved, instead of going back after a restart</li>
     </ul>
