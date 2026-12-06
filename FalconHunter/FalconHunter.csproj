@@ -75,6 +75,7 @@
     <Compile Include="Patches\MonsterAI_Awake_FalconSetup.cs" />
     <Compile Include="Patches\MonsterAI_FindClosestConsumableItem_FalconFix.cs" />
     <Compile Include="Patches\Player_Teleport_FalconFollowers.cs" />
+    <Compile Include="Patches\SpawnSystem_GetNrOfZDOInstances_WildFalcons.cs" />
     <Compile Include="Patches\Tameable_Awake_FalconTaming.cs" />
     <Compile Include="Patches\Tameable_GetHoverText_ShoulderHint.cs" />
     <Compile Include="Patches\Trader_Start_FalconEgg.cs" />

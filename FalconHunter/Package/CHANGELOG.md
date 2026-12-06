@@ -18,6 +18,7 @@
       <li>A hungry tamed falcon eats again while following you: it flies down to food it sees near you, eats it, then carries on (the HUD shows Eating)</li>
       <li>Each meal heals a tamed falcon by a quarter of its health; the "+0" that kept floating over a fed falcon is gone</li>
       <li>A hatched falcon is always tamed, and so is any falcon on a nesting box or aviary perch</li>
+      <li>Tamed falcons no longer count toward the Wild Spawns Maximum, so keeping falcons doesn't stop wild ones spawning</li>
       <li>Wild falcons stay in the air, coming down only for food (or while being tamed)</li>
       <li>Multiplayer: a falcon following you is run by your own game (no more trailing behind you over the network), and one taken over by another game mid-flight flies on instead of dropping; less work for every creature each frame</li>
       <li>Fixed: settings changed in a config editor such as Configuration Manager (e.g. the Mount Key) are saved, instead of going back after a restart</li>
