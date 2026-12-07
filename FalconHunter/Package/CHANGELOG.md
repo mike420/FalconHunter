@@ -11,6 +11,8 @@
     <td>
     <ul>
       <li>Water no longer hurts a falcon: one that landed or fell in water used to die there</li>
+      <li>The status panel shows Hungry next to a falcon that is hungry (a meal feeds and heals it)</li>
+      <li>Looking at a tamed falcon shows who it follows</li>
     </ul>
     </td>
   </tr>

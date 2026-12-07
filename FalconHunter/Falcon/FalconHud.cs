@@ -48,6 +48,8 @@ internal static class FalconHud
 	private static readonly Color HealthLow = new Color(0.82f, 0.18f, 0.12f, 1f);
 	private static readonly Color NameColor = new Color(0.92f, 0.78f, 0.52f, 1f);
 	private static readonly Color StateColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+	// "Hungry" after what it is doing (the game's own word, in the game's language)
+	private const string HungryColor = "#E0A040";
 
 	private static RectTransform s_panel;
 	private static Row[] s_rows;
@@ -172,6 +174,13 @@ internal static class FalconHud
 			}
 			row.Name.text = name;
 			string state = StateText(falcon);
+			// Hungry: fed again by a meal (food near it, on its perch, or from your inventory on your arm), which heals it.
+			// (Read from its saved data, so it shows for a falcon run by another player's game too)
+			Tameable tameable = falcon.GetComponent<Tameable>();
+			if (tameable != null && tameable.IsHungry())
+			{
+				state += " <color=" + HungryColor + ">" + Localization.instance.Localize("$hud_tamehungry") + "</color>";
+			}
 			float distance = Vector3.Distance(falcon.transform.position, position);
 			if (distance >= ShowDistanceFrom && !falcon.IsOnShoulder && !falcon.IsOnOtherPlayersArm)
 			{

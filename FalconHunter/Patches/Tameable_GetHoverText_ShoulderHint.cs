@@ -4,8 +4,8 @@ using HarmonyLib;
 namespace FalconHunter;
 
 /// <summary>
-/// A tamed falcon's hover text: its name (given with the game's rename) in place of "Falcon", its level and kills, and,
-/// for a falcon this player commands, the Mount Key's tap (hunt) and hold (to or off the arm).
+/// A tamed falcon's hover text: its name (given with the game's rename) in place of "Falcon", its level and kills, who it
+/// follows (for everyone: in multiplayer, whose falcon it is), and, for a falcon this player commands, the Mount Key's tap (hunt) and hold (to or off the arm).
 /// </summary>
 [HarmonyPatch(typeof(Tameable), "GetHoverText")]
 internal static class Tameable_GetHoverText_ShoulderHint
@@ -35,8 +35,19 @@ internal static class Tameable_GetHoverText_ShoulderHint
 			__result = lineEnd < 0 ? __result + "\n" + level : __result.Substring(0, lineEnd) + "\n" + level + __result.Substring(lineEnd);
 		}
 		ShoulderFalcon component2 = __instance.GetComponent<ShoulderFalcon>();
-		// Only on a falcon this player's key commands: not one on another player's arm or following someone else
 		string follow = component2 != null ? component2.GetFollowName() : "";
+		if (follow.Length > 0)
+		{
+			// Under the first line ("Falcon ( Tame, Happy )") and the level
+			string following = Translations.T("falcon_state_following") + " " + follow;
+			int afterLevel = __result.IndexOf('\n');
+			if (afterLevel >= 0 && FalconLevel.Enabled)
+			{
+				afterLevel = __result.IndexOf('\n', afterLevel + 1);
+			}
+			__result = afterLevel < 0 ? __result + "\n" + following : __result.Substring(0, afterLevel) + "\n" + following + __result.Substring(afterLevel);
+		}
+		// Only on a falcon this player's key commands: not one on another player's arm or following someone else
 		if (component2 == null || component2.IsOnOtherPlayersArm || Player.m_localPlayer == null || (follow.Length > 0 && follow != Player.m_localPlayer.GetPlayerName()))
 		{
 			return;
