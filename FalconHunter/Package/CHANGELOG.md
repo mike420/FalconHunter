@@ -7,6 +7,14 @@
 </thead>
 <tbody>
   <tr>
+    <td>1.0.3</td>
+    <td>
+    <ul>
+      <li>Water no longer hurts a falcon: one that landed or fell in water used to die there</li>
+    </ul>
+    </td>
+  </tr>
+  <tr>
     <td>1.0.2</td>
     <td>
     <ul>
@@ -20,7 +28,7 @@
       <li>Each meal heals a tamed falcon by a quarter of its health; the "+0" that kept floating over a fed falcon is gone</li>
       <li>A hatched falcon is always tamed, and so is any falcon on a nesting box or aviary perch</li>
       <li>The Wild Spawns Maximum counts only wild falcons within 80 m of you: tamed falcons, and wild ones far off, no longer stop wild ones spawning near you</li>
-      <li>Wild falcons stay in the air, coming down only to eat; once fed they circle calmly over the spot until hungry again</li>
+      <li>Wild falcons stay in the air, coming down only to eat; once fed they circle calmly over the spot, without flying off, until tamed (after the Taming Time, whether or not you are near)</li>
       <li>A newly tamed wild falcon goes to a free Falcon Aviary perch (with none free, it lands and waits there)</li>
       <li>Wild falcons spawn 20 to 40 m from you (was 40 to 80 m) and roam closer to where they spawned</li>
       <li>Multiplayer: a falcon following you is run by your own game (no more trailing behind you over the network), and one taken over by another game mid-flight flies on instead of dropping; less work for every creature each frame</li>

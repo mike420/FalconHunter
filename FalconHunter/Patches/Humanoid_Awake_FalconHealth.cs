@@ -18,6 +18,9 @@ internal static class Humanoid_Awake_FalconHealth
 		if (IsFalcon(__instance))
 		{
 			__instance.m_health = SettingHealth();
+			// Water doesn't hurt it (the game's Wet effect damages a creature that doesn't tolerate water, as the falcon's
+			// prefab had it, so one that fell or landed in water died)
+			__instance.m_tolerateWater = true;
 		}
 	}
 
