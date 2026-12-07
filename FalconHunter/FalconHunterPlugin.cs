@@ -14,7 +14,7 @@ namespace FalconHunter;
 public class FalconHunterPlugin : BaseUnityPlugin
 {
 	public const string PluginName = "FalconHunter";
-	public const string PluginVersion = "1.0.3";
+	public const string PluginVersion = "1.0.4";
 	public const string PluginAuthor = "MagicMike";
 	internal const string PluginGUID = "MagicMike.FalconHunter";
 	internal const string PluginCopy = "Copyright © MagicMike 2026";
@@ -48,6 +48,7 @@ public class FalconHunterPlugin : BaseUnityPlugin
 			PrefabManager.OnVanillaPrefabsAvailable += LoadFalcons;
 		}
 
+		FalconClearCommand.AddCommand();
 		harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PluginGUID);
 
 	}

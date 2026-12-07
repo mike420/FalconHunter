@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Zsákmányt hoz",
   "falcon_state_returning": "Visszatér",
   "falcon_state_defending": "Véd",
-  "falcon_state_arm": "A karon"
+  "falcon_state_arm": "A karon",
+  "falcon_cmd_follow": "Kövess",
+  "falcon_cmd_stay": "Maradj"
 }

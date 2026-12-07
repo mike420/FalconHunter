@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Hämtar byte",
   "falcon_state_returning": "Återvänder",
   "falcon_state_defending": "Försvarar",
-  "falcon_state_arm": "På armen"
+  "falcon_state_arm": "På armen",
+  "falcon_cmd_follow": "Följ",
+  "falcon_cmd_stay": "Stanna"
 }

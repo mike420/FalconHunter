@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "लूट ला रहा है",
   "falcon_state_returning": "लौट रहा है",
   "falcon_state_defending": "रक्षा कर रहा है",
-  "falcon_state_arm": "बाँह पर"
+  "falcon_state_arm": "बाँह पर",
+  "falcon_cmd_follow": "पीछे आओ",
+  "falcon_cmd_stay": "रुको"
 }

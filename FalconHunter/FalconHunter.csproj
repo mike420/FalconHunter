@@ -53,6 +53,7 @@
     <Compile Include="Translations.cs" />
     <Compile Include="Falcon\FalconArm.cs" />
     <Compile Include="Falcon\FalconAviary.cs" />
+    <Compile Include="Falcon\FalconClearCommand.cs" />
     <Compile Include="Falcon\FalconEggInWater.cs" />
     <Compile Include="Falcon\FalconFlightBehavior.cs" />
     <Compile Include="Falcon\FalconHud.cs" />
@@ -152,7 +153,7 @@ if (!System.IO.File.Exists(ManifestFile))
 {
 string content = @"{
   ""name"": """ + AssemblyName + @""",
-  ""version_number"": ""1.0.3"",
+  ""version_number"": ""1.0.4"",
   ""website_url"": ""https://www.nexusmods.com/profile/MagicMikeMods/mods"",
   ""description"": ""Your mod description goes here. Do not forget to replace the icon.png file with your own. Must be 256x256. Your Readme.md file will be copied from the one in your project folder."",
   ""dependencies"": [

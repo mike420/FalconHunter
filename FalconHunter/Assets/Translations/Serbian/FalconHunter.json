@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Скупља плен",
   "falcon_state_returning": "Враћа се",
   "falcon_state_defending": "Брани",
-  "falcon_state_arm": "На руци"
+  "falcon_state_arm": "На руци",
+  "falcon_cmd_follow": "Прати",
+  "falcon_cmd_stay": "Остани"
 }

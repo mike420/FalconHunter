@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Sbírá kořist",
   "falcon_state_returning": "Vrací se",
   "falcon_state_defending": "Brání",
-  "falcon_state_arm": "Na ruce"
+  "falcon_state_arm": "Na ruce",
+  "falcon_cmd_follow": "Následuj",
+  "falcon_cmd_stay": "Zůstaň"
 }

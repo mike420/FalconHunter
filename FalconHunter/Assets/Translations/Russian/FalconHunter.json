@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Собирает добычу",
   "falcon_state_returning": "Возвращается",
   "falcon_state_defending": "Защищает",
-  "falcon_state_arm": "На руке"
+  "falcon_state_arm": "На руке",
+  "falcon_cmd_follow": "Следовать",
+  "falcon_cmd_stay": "Остаться"
 }

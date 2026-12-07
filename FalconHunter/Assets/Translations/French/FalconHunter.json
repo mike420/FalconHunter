@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Rapporte le butin",
   "falcon_state_returning": "Revient",
   "falcon_state_defending": "Vous défend",
-  "falcon_state_arm": "Sur le bras"
+  "falcon_state_arm": "Sur le bras",
+  "falcon_cmd_follow": "Suivre",
+  "falcon_cmd_stay": "Rester"
 }

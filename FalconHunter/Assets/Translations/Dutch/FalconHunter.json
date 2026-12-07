@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Haalt buit op",
   "falcon_state_returning": "Keert terug",
   "falcon_state_defending": "Verdedigt",
-  "falcon_state_arm": "Op je arm"
+  "falcon_state_arm": "Op je arm",
+  "falcon_cmd_follow": "Volg",
+  "falcon_cmd_stay": "Blijf"
 }

@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Zbiera łup",
   "falcon_state_returning": "Wraca",
   "falcon_state_defending": "Broni",
-  "falcon_state_arm": "Na ręce"
+  "falcon_state_arm": "Na ręce",
+  "falcon_cmd_follow": "Za mną",
+  "falcon_cmd_stay": "Zostań"
 }

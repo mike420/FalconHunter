@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Збирає здобич",
   "falcon_state_returning": "Повертається",
   "falcon_state_defending": "Захищає",
-  "falcon_state_arm": "На руці"
+  "falcon_state_arm": "На руці",
+  "falcon_cmd_follow": "Слідувати",
+  "falcon_cmd_stay": "Залишитися"
 }

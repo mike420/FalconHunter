@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Henter bytte",
   "falcon_state_returning": "Vender tilbage",
   "falcon_state_defending": "Forsvarer",
-  "falcon_state_arm": "På armen"
+  "falcon_state_arm": "På armen",
+  "falcon_cmd_follow": "Følg",
+  "falcon_cmd_stay": "Bliv"
 }

@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "A apanhar o saque",
   "falcon_state_returning": "A regressar",
   "falcon_state_defending": "A defender",
-  "falcon_state_arm": "No braço"
+  "falcon_state_arm": "No braço",
+  "falcon_cmd_follow": "Seguir",
+  "falcon_cmd_stay": "Ficar"
 }

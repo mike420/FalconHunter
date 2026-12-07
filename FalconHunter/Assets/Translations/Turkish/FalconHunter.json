@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Ganimeti topluyor",
   "falcon_state_returning": "Dönüyor",
   "falcon_state_defending": "Savunuyor",
-  "falcon_state_arm": "Kolunda"
+  "falcon_state_arm": "Kolunda",
+  "falcon_cmd_follow": "Takip et",
+  "falcon_cmd_stay": "Kal"
 }

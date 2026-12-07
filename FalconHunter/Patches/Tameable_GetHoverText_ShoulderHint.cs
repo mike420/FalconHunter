@@ -36,6 +36,15 @@ internal static class Tameable_GetHoverText_ShoulderHint
 		}
 		ShoulderFalcon component2 = __instance.GetComponent<ShoulderFalcon>();
 		string follow = component2 != null ? component2.GetFollowName() : "";
+		// The Use key commands it (the game's Command: following someone, it stays; otherwise it follows you), so it says
+		// that rather than the game's "Pet"
+		string pet = "] " + Localization.instance.Localize("$hud_pet");
+		int petAt = __result.IndexOf(pet, StringComparison.Ordinal);
+		if (petAt >= 0)
+		{
+			string command = Translations.T(follow.Length > 0 ? "falcon_cmd_stay" : "falcon_cmd_follow");
+			__result = __result.Substring(0, petAt) + "] " + command + __result.Substring(petAt + pet.Length);
+		}
 		if (follow.Length > 0)
 		{
 			// Under the first line ("Falcon ( Tame, Happy )") and the level

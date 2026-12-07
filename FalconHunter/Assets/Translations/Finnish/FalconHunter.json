@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Hakee saalista",
   "falcon_state_returning": "Palaa",
   "falcon_state_defending": "Puolustaa",
-  "falcon_state_arm": "Käsivarrella"
+  "falcon_state_arm": "Käsivarrella",
+  "falcon_cmd_follow": "Seuraa",
+  "falcon_cmd_stay": "Pysy"
 }

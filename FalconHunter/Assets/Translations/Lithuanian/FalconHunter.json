@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Renka grobį",
   "falcon_state_returning": "Grįžta",
   "falcon_state_defending": "Gina",
-  "falcon_state_arm": "Ant rankos"
+  "falcon_state_arm": "Ant rankos",
+  "falcon_cmd_follow": "Sek",
+  "falcon_cmd_stay": "Lik"
 }

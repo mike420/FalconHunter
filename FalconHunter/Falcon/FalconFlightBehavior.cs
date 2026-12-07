@@ -779,11 +779,34 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_character.m_lookDir = base.transform.forward;
 	}
 
+	// Leaving a perch: it first flies out the front, to here (an aviary has a roof and walls it would otherwise fly into),
+	// then on to the player
+	private const float PerchExitTime = 3f;
+	private const float PerchExitReached = 0.5f;
+	private Vector3 m_perchExit;
+	private float m_perchExitUntil;
+
+	/// <summary>Leaving a perch (in the game running it): it flies out to this point first (FalconNestPerch.Release).</summary>
+	internal void SetPerchExit(Vector3 point)
+	{
+		m_perchExit = point;
+		m_perchExitUntil = Time.time + PerchExitTime;
+	}
+
 	private Vector3 ComputeDesiredVelocity(Player player)
 	{
 		Vector3 position = player.transform.position;
 		float flyFastSpeed = m_character.m_flyFastSpeed;
 		float flySlowSpeed = m_character.m_flySlowSpeed;
+		if (Time.time < m_perchExitUntil)
+		{
+			Vector3 toExit = m_perchExit - base.transform.position;
+			if (toExit.magnitude > PerchExitReached)
+			{
+				return toExit.normalized * flySlowSpeed;
+			}
+			m_perchExitUntil = 0f;
+		}
 		switch (m_followState)
 		{
 		case FollowFlightState.Approaching:

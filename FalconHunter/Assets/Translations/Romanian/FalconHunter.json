@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Adună prada",
   "falcon_state_returning": "Se întoarce",
   "falcon_state_defending": "Te apără",
-  "falcon_state_arm": "Pe braț"
+  "falcon_state_arm": "Pe braț",
+  "falcon_cmd_follow": "Urmează",
+  "falcon_cmd_stay": "Stai"
 }

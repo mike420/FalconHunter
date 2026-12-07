@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Holt Beute",
   "falcon_state_returning": "Kehrt zurück",
   "falcon_state_defending": "Verteidigt",
-  "falcon_state_arm": "Auf dem Arm"
+  "falcon_state_arm": "Auf dem Arm",
+  "falcon_cmd_follow": "Folgen",
+  "falcon_cmd_stay": "Bleiben"
 }

@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "전리품 회수 중",
   "falcon_state_returning": "돌아오는 중",
   "falcon_state_defending": "방어 중",
-  "falcon_state_arm": "팔 위"
+  "falcon_state_arm": "팔 위",
+  "falcon_cmd_follow": "따라와",
+  "falcon_cmd_stay": "기다려"
 }

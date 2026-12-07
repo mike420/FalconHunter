@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "拾取战利品",
   "falcon_state_returning": "返回中",
   "falcon_state_defending": "护卫中",
-  "falcon_state_arm": "在手臂上"
+  "falcon_state_arm": "在手臂上",
+  "falcon_cmd_follow": "跟随",
+  "falcon_cmd_stay": "留下"
 }

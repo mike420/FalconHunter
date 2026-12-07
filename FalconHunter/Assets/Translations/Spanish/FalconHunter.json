@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Recogiendo botín",
   "falcon_state_returning": "Regresando",
   "falcon_state_defending": "Defendiendo",
-  "falcon_state_arm": "En el brazo"
+  "falcon_state_arm": "En el brazo",
+  "falcon_cmd_follow": "Seguir",
+  "falcon_cmd_stay": "Quedarse"
 }

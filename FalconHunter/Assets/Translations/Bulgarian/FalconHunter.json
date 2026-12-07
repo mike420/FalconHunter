@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Събира плячка",
   "falcon_state_returning": "Връща се",
   "falcon_state_defending": "Защитава",
-  "falcon_state_arm": "На ръката"
+  "falcon_state_arm": "На ръката",
+  "falcon_cmd_follow": "Следвай",
+  "falcon_cmd_stay": "Остани"
 }

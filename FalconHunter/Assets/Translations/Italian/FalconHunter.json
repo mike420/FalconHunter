@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Recupera il bottino",
   "falcon_state_returning": "Ritorna",
   "falcon_state_defending": "Ti difende",
-  "falcon_state_arm": "Sul braccio"
+  "falcon_state_arm": "Sul braccio",
+  "falcon_cmd_follow": "Segui",
+  "falcon_cmd_stay": "Resta"
 }

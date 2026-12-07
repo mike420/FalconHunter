@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "ნადავლს აგროვებს",
   "falcon_state_returning": "ბრუნდება",
   "falcon_state_defending": "გიცავს",
-  "falcon_state_arm": "მკლავზე"
+  "falcon_state_arm": "მკლავზე",
+  "falcon_cmd_follow": "გამომყევი",
+  "falcon_cmd_stay": "დარჩი"
 }

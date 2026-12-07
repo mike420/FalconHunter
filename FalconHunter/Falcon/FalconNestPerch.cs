@@ -21,6 +21,10 @@ public class FalconNestPerch : MonoBehaviour
 	// The piece is the one of its kind standing this close to the saved spot
 	private const float NestMatchDistance = 0.3f;
 
+	// Leaving the perch, it flies this far out the front (and this far up) before it goes on (FalconFlightBehavior.SetPerchExit)
+	private const float PerchExitDistance = 2.5f;
+	private const float PerchExitRise = 0.3f;
+
 	// How often it looks for its box while the box isn't found, and how many looks in a row without the box in the
 	// game's data before the box counts as gone (that data can arrive a moment after the falcon's, as the world loads)
 	private const float NestSearchInterval = 1f;
@@ -39,6 +43,13 @@ public class FalconNestPerch : MonoBehaviour
 	private float m_eatTimer;
 
 	private static int s_nestPrefabHash;
+	private static int s_aviaryPrefabHash;
+
+	// The falconry hood (the prefab's inactive child, skinned to the head): worn while it sits on an aviary perch, in every
+	// game (from its saved data). Not found (an older asset bundle): nothing is shown
+	private const string HoodName = "Hood";
+	private GameObject m_hood;
+	private bool m_hoodLooked;
 	private static readonly List<ZDO> s_sectorZdos = new List<ZDO>();
 
 	private ZNetView m_nview;
@@ -119,6 +130,16 @@ public class FalconNestPerch : MonoBehaviour
 		{
 			return;
 		}
+		if (m_nview.IsOwner() && IsPerched())
+		{
+			// Out the front first, the way it faces on the perch, and a little up (an aviary's roof and walls are round it)
+			Transform perch = FindPerch(out IFalconPerchHolder box);
+			if (perch != null && box != null)
+			{
+				Vector3 exit = box.PerchPosition(perch) + box.PerchFacing(perch) * Vector3.forward * PerchExitDistance + Vector3.up * PerchExitRise;
+				GetComponent<FalconFlightBehavior>()?.SetPerchExit(exit);
+			}
+		}
 		m_nest = null;
 		m_nestMissing = 0;
 		if (m_nview.IsOwner() && m_nview.GetZDO().GetBool(ZDO_PERCHED))
@@ -137,6 +158,7 @@ public class FalconNestPerch : MonoBehaviour
 
 	private void Update()
 	{
+		UpdateHood();
 		if (!IsPerched())
 		{
 			LetGo();
@@ -169,6 +191,35 @@ public class FalconNestPerch : MonoBehaviour
 		// (Its box not loaded yet, as the world loads: held where it is, which is where it was saved, on the perch)
 		Hold(perch, box);
 		EatWhilePerched();
+	}
+
+	private void UpdateHood()
+	{
+		if (!m_hoodLooked)
+		{
+			m_hoodLooked = true;
+			foreach (Transform child in GetComponentsInChildren<Transform>(true))
+			{
+				if (child.name == HoodName)
+				{
+					m_hood = child.gameObject;
+					break;
+				}
+			}
+		}
+		if (m_hood == null)
+		{
+			return;
+		}
+		if (s_aviaryPrefabHash == 0)
+		{
+			s_aviaryPrefabHash = AddPrefabs.AviaryName.GetStableHashCode();
+		}
+		bool wear = IsPerched() && m_nview.GetZDO().GetInt(ZDO_PERCH_PIECE) == s_aviaryPrefabHash && m_character != null && !m_character.IsDead();
+		if (m_hood.activeSelf != wear)
+		{
+			m_hood.SetActive(wear);
+		}
 	}
 
 	// Hungry on its perch (in the game running it, which holds it there): it eats food lying within PerchFoodRange, or

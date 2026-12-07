@@ -51,5 +51,7 @@
   "falcon_state_returning": "Returning",
   "falcon_state_defending": "Defending",
   "falcon_state_eating": "Eating",
-  "falcon_state_arm": "On arm"
+  "falcon_state_arm": "On arm",
+  "falcon_cmd_follow": "Follow",
+  "falcon_cmd_stay": "Stay"
 }

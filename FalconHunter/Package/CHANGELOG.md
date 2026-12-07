@@ -7,6 +7,16 @@
 </thead>
 <tbody>
   <tr>
+    <td>1.0.4</td>
+    <td>
+    <ul>
+      <li>Falcons resting on a Falcon Aviary perch wear a leather falconry hood</li>
+      <li>A tamed falcon's [E] prompt says Follow or Stay (what pressing it does) instead of Pet</li>
+      <li>A falcon called off an aviary perch flies out the front first, instead of getting stuck against the roof</li>
+    </ul>
+    </td>
+  </tr>
+  <tr>
     <td>1.0.3</td>
     <td>
     <ul>

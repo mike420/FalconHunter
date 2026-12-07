@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Μαζεύει λάφυρα",
   "falcon_state_returning": "Επιστρέφει",
   "falcon_state_defending": "Υπερασπίζει",
-  "falcon_state_arm": "Στο χέρι"
+  "falcon_state_arm": "Στο χέρι",
+  "falcon_cmd_follow": "Ακολούθα",
+  "falcon_cmd_stay": "Μείνε"
 }

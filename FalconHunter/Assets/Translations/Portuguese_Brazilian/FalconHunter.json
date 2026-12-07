@@ -44,5 +44,7 @@
   "falcon_state_retrieving": "Buscando o saque",
   "falcon_state_returning": "Voltando",
   "falcon_state_defending": "Defendendo",
-  "falcon_state_arm": "No braço"
+  "falcon_state_arm": "No braço",
+  "falcon_cmd_follow": "Seguir",
+  "falcon_cmd_stay": "Ficar"
 }
