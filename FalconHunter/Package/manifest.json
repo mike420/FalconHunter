@@ -1,7 +1,7 @@
 {
   "name": "FalconHunter",
   "description": "Tame wild falcons that follow you, circle overhead, land on your raised arm and hunt for you. Buy eggs from traders and hatch them in a nesting box.",
-  "version_number": "1.0.4",
+  "version_number": "1.0.5",
   "website_url": "https://discord.gg/mnr36G6J4x",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

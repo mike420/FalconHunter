@@ -1,3 +1,5 @@
+![](https://imgup.uk/i/RlDzGrHb.png)
+
 # 🦅 Falcon Hunter
 
 Take a falcon as your hunting companion. Wild falcons live in the Meadows, Black Forest, Plains and Mistlands: tame one, or buy an egg from a trader and hatch it in a nesting box. Your falcon follows you on your travels, circles overhead, lands on your raised arm and hunts for you.

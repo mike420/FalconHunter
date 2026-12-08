@@ -82,7 +82,7 @@
     <Compile Include="Patches\BaseAI_Flee_FedWildFalcon.cs" />
     <Compile Include="Patches\Tameable_GetHoverText_ShoulderHint.cs" />
     <Compile Include="Patches\Trader_Start_FalconEgg.cs" />
-    <Compile Include="Patches\ZSFX_Play_FalconVolume.cs" />
+    <Compile Include="Falcon\FalconSoundVolume.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\ModSettings\*.cs">
@@ -153,7 +153,7 @@ if (!System.IO.File.Exists(ManifestFile))
 {
 string content = @"{
   ""name"": """ + AssemblyName + @""",
-  ""version_number"": ""1.0.4"",
+  ""version_number"": ""1.0.5"",
   ""website_url"": ""https://www.nexusmods.com/profile/MagicMikeMods/mods"",
   ""description"": ""Your mod description goes here. Do not forget to replace the icon.png file with your own. Must be 256x256. Your Readme.md file will be copied from the one in your project folder."",
   ""dependencies"": [

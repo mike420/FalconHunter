@@ -66,15 +66,15 @@ internal static class AddPrefabs
 			GameObject prefab = LoadPrefab(name);
 			if (prefab != null)
 			{
-				// Through the game's sound effects mixer, as its own sounds are, so its volume settings apply to them
 				foreach (AudioSource source in prefab.GetComponentsInChildren<AudioSource>(true))
 				{
+					// Through the game's sound effects mixer, as its own sounds are, so its volume settings apply to them
 					source.outputAudioMixerGroup = sfxMixer;
-				}
-				// Named for its volume setting
-				foreach (ZSFX sound in prefab.GetComponentsInChildren<ZSFX>(true))
-				{
-					sound.gameObject.AddComponent<FalconSoundVolume>().m_sound = name;
+					// Started by FalconSoundVolume once it has its volume setting
+					source.playOnAwake = false;
+					FalconSoundVolume volume = source.gameObject.AddComponent<FalconSoundVolume>();
+					volume.m_sound = name;
+					volume.m_baseVolume = source.volume;
 				}
 				PrefabManager.Instance.AddPrefab(prefab);
 			}

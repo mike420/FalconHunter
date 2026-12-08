@@ -14,7 +14,7 @@ namespace FalconHunter;
 public class FalconHunterPlugin : BaseUnityPlugin
 {
 	public const string PluginName = "FalconHunter";
-	public const string PluginVersion = "1.0.4";
+	public const string PluginVersion = "1.0.5";
 	public const string PluginAuthor = "MagicMike";
 	internal const string PluginGUID = "MagicMike.FalconHunter";
 	internal const string PluginCopy = "Copyright © MagicMike 2026";
