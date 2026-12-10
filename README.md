@@ -27,4 +27,4 @@ The player-facing description, features and settings are in [FalconHunter/Packag
 
 3. Build `FalconHunter.sln` in Visual Studio, or with `msbuild FalconHunter.sln -restore -p:Configuration=Release`.
 
-A build copies `FalconHunter.dll` to `BepInEx\plugins\FalconHunter` and the translations to `BepInEx\config\FalconHunter\Translations`. A Release build also updates the version in `Package\manifest.json`, regenerates `Nexus\README.txt` from `Package\README.md`, and zips a Thunderstore package into `FalconHunter\ThunderStore`.
+A build copies `FalconHunter.dll` to `BepInEx\plugins\FalconHunter` and the translations to `BepInEx\config\FalconHunter\Translations`. A Release build also updates the version in `Package\manifest.json`, and zips a Thunderstore package into `FalconHunter\ThunderStore`.
