@@ -7,6 +7,15 @@
 </thead>
 <tbody>
   <tr>
+    <td>1.0.7</td>
+    <td>
+    <ul>
+      <li>Settings panel (F7) is translated: setting names, descriptions and choices follow the game language (33 languages).</li>
+      <li>Settings panel is larger.</li>
+    </ul>
+    </td>
+  </tr>
+  <tr>
     <td>1.0.6</td>
     <td>
     <ul>
