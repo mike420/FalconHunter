@@ -57,14 +57,15 @@ internal static class Tameable_GetHoverText_ShoulderHint
 			__result = afterLevel < 0 ? __result + "\n" + following : __result.Substring(0, afterLevel) + "\n" + following + __result.Substring(afterLevel);
 		}
 		// Only on a falcon this player's key commands: not one on another player's arm or following someone else
-		if (component2 == null || component2.IsOnOtherPlayersArm || Player.m_localPlayer == null || (follow.Length > 0 && follow != Player.m_localPlayer.GetPlayerName()))
+		if (!MainConfig.Enabled || component2 == null || component2.IsOnOtherPlayersArm || Player.m_localPlayer == null || (follow.Length > 0 && follow != Player.m_localPlayer.GetPlayerName()))
 		{
 			return;
 		}
 		string key = "[<color=yellow><b>" + ShoulderFalcon.GetKeyDisplayName() + "</b></color>]";
-		// Tap: hunt; hold: set down from the arm, or call to it (only with a falconry glove on)
+		// Tap: hunt; hold: set down from the arm, or call to it (only with a falconry glove on and no other falcon
+		// on the arm: holding sends that one off)
 		__result = __result + "\n" + key + " " + Localization.instance.Localize("$falcon_hunt");
-		if (component2.IsOnShoulder || FalconryGlove.IsWorn(Player.m_localPlayer))
+		if (component2.IsOnShoulder || (ShoulderFalcon.MountedFalcon == null && FalconryGlove.IsWorn(Player.m_localPlayer)))
 		{
 			string hold = component2.IsOnShoulder ? "$falcon_dismount" : "$falcon_arm";
 			__result = __result + "  |  " + Localization.instance.Localize("$falcon_hold") + " " + key + " " + Localization.instance.Localize(hold);

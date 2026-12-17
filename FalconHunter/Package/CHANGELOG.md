@@ -7,6 +7,19 @@
 </thead>
 <tbody>
   <tr>
+    <td>1.0.8</td>
+    <td>
+    <ul>
+      <li>With more than one falcon, the Mount Key commands the one under your crosshair: tap to send it hunting, hold to call it to your arm.</li>
+      <li>Turning off Enable Plugin no longer deletes the falcons, aviaries, nesting boxes, eggs and gloves in your world.</li>
+      <li>A falcon left outside a dungeon waits by the entrance instead of flying up into the sky after you.</li>
+      <li>A falcon told to stay while on its way to your arm no longer jumps onto it later.</li>
+      <li>Health setting changes reach falcons loaded with the world, and a falcon saved on an arm no longer stays marked as on it.</li>
+      <li>Performance improvements.</li>
+    </ul>
+    </td>
+  </tr>
+  <tr>
     <td>1.0.7</td>
     <td>
     <ul>

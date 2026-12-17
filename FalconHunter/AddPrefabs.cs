@@ -87,6 +87,30 @@ internal static class AddPrefabs
 		// (Made from Megingjord and fitted to the player model, which are loaded by now)
 		FalconryGlove.Add(s_bundle);
 		AddFalcon();
+		ApplyEnabled();
+		MainConfig.modEnabled.SettingChanged += (sender, e) => ApplyEnabled();
+	}
+
+	// With the plugin turned off, its pieces and glove can't be built or made, and no falcons spawn; what is in the world stays
+	private static void ApplyEnabled()
+	{
+		foreach (string name in new[] { NestBoxName, AviaryName })
+		{
+			Piece piece = PieceManager.Instance.GetPiece(name)?.Piece;
+			if (piece != null)
+			{
+				piece.m_enabled = MainConfig.Enabled;
+			}
+		}
+		Recipe glove = ItemManager.Instance.GetItem(FalconryGlove.ItemName)?.Recipe?.Recipe;
+		if (glove != null)
+		{
+			glove.m_enabled = MainConfig.Enabled;
+		}
+		if (s_falcon != null)
+		{
+			ApplySpawnSettings();
+		}
 	}
 
 	private static void AddSilentTamedEffect()
@@ -320,7 +344,7 @@ internal static class AddPrefabs
 	{
 		foreach (SpawnSystem.SpawnData spawn in s_falcon.Spawns)
 		{
-			spawn.m_enabled = MainConfig.spawnEnabled.Value;
+			spawn.m_enabled = MainConfig.Enabled && MainConfig.spawnEnabled.Value;
 			spawn.m_spawnChance = MainConfig.spawnChance.Value;
 			spawn.m_spawnInterval = MainConfig.spawnInterval.Value;
 			spawn.m_maxSpawned = MainConfig.spawnMaximum.Value;

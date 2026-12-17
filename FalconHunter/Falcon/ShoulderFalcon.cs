@@ -61,7 +61,8 @@ public class ShoulderFalcon : MonoBehaviour
 
 	private bool m_loggedCharacterReset;
 
-	// The mount key is read once a frame for all falcons: tap and hold go to the falcon on the arm, or the nearest one
+	// The mount key is read once a frame for all falcons: tap and hold go to the falcon under the
+	// crosshair, the one on the arm, or the nearest one (OnTap, OnHold)
 	private static KeyState s_keyState = KeyState.Idle;
 
 	private static float s_keyDownTime;
@@ -223,6 +224,7 @@ public class ShoulderFalcon : MonoBehaviour
 			}
 			else
 			{
+				ClearStaleArm();
 				if (m_falcon == null || m_falcon.IsDead() || !m_falcon.IsTamed())
 				{
 					return;
@@ -239,6 +241,17 @@ public class ShoulderFalcon : MonoBehaviour
 				CheckSummonedArrival(localPlayer2);
 				CheckAutoMount(localPlayer2);
 			}
+		}
+	}
+
+	// Run by this game and not on its player's arm, but still saved as on one: saved or unloaded there (Awake clears that
+	// only when this game already runs it as it loads), or the player it sat on left the game
+	private void ClearStaleArm()
+	{
+		if (m_nview != null && m_nview.IsValid() && m_nview.GetZDO().GetBool(ZDO_ON_SHOULDER))
+		{
+			m_nview.GetZDO().Set(ZDO_ON_SHOULDER, value: false);
+			m_nview.GetZDO().Set(ZDO_SHOULDER_OWNER, ZDOID.None);
 		}
 	}
 
@@ -278,6 +291,11 @@ public class ShoulderFalcon : MonoBehaviour
 	internal static void TickInput()
 	{
 		Player player = Player.m_localPlayer;
+		if (!MainConfig.Enabled)
+		{
+			s_keyState = KeyState.Idle;
+			return;
+		}
 		if (player != null && !player.IsDead() && (s_instances.Count > 0 || s_keyState != KeyState.Idle))
 		{
 			HandleInput(player);
@@ -298,30 +316,44 @@ public class ShoulderFalcon : MonoBehaviour
 		return follow != null ? follow.GetPlayerName() : "";
 	}
 
-	// The nearest tamed falcon that follows this player or nobody (not someone else's), and isn't on anyone's arm
+	// The nearest falcon this player can call
 	private static ShoulderFalcon FindClosestCallable(Player player)
 	{
 		ShoulderFalcon result = null;
 		float num = float.MaxValue;
-		string playerName = player.GetPlayerName();
 		foreach (ShoulderFalcon s_instance in s_instances)
 		{
-			if (s_instance.m_falcon == null || !s_instance.m_falcon.IsTamed() || s_instance.m_falcon.IsDead() || s_instance.m_onShoulder || s_instance.m_remoteOnShoulder || s_instance.m_dismountTransition || s_instance.m_dismountCooldown > 0f || s_instance.m_ai == null)
+			if (!s_instance.IsCallable(player))
 			{
 				continue;
 			}
-			string follow = s_instance.GetFollowName();
-			if (string.IsNullOrEmpty(follow) || follow == playerName)
+			float num2 = Vector3.Distance(s_instance.transform.position, player.transform.position);
+			if (num2 < num)
 			{
-				float num2 = Vector3.Distance(s_instance.transform.position, player.transform.position);
-				if (num2 < num)
-				{
-					num = num2;
-					result = s_instance;
-				}
+				num = num2;
+				result = s_instance;
 			}
 		}
 		return result;
+	}
+
+	// Tamed, follows this player or nobody (not someone else), and isn't on anyone's arm
+	private bool IsCallable(Player player)
+	{
+		if (m_falcon == null || !m_falcon.IsTamed() || m_falcon.IsDead() || m_onShoulder || m_remoteOnShoulder || m_dismountTransition || m_dismountCooldown > 0f || m_ai == null)
+		{
+			return false;
+		}
+		string follow = GetFollowName();
+		return string.IsNullOrEmpty(follow) || follow == player.GetPlayerName();
+	}
+
+	// The falcon under the crosshair (the game's own hover, up to 50 m), if this player can call it
+	private static ShoulderFalcon FindHoveredCallable(Player player)
+	{
+		Character hovered = player.GetHoverCreature();
+		ShoulderFalcon falcon = hovered != null ? hovered.GetComponent<ShoulderFalcon>() : null;
+		return falcon != null && falcon.IsCallable(player) ? falcon : null;
 	}
 
 	// How often a falcon run by another game is checked for whether it follows this game's player
@@ -436,11 +468,15 @@ public class ShoulderFalcon : MonoBehaviour
 		}
 	}
 
-	// Tap: off to hunt, from the arm or from wherever the nearest falcon is (not at night or in a storm, unless the
+	// Tap: off to hunt: the falcon under the crosshair, else the one on the arm, else the nearest (not at night or in a storm, unless the
 	// settings allow it: the falcon stays where it is)
 	private static void OnTap(Player player)
 	{
-		ShoulderFalcon falcon = MountedFalcon != null ? MountedFalcon : FindClosestCallable(player);
+		ShoulderFalcon falcon = FindHoveredCallable(player);
+		if (falcon == null)
+		{
+			falcon = MountedFalcon != null ? MountedFalcon : FindClosestCallable(player);
+		}
 		if (falcon == null)
 		{
 			return;
@@ -472,7 +508,7 @@ public class ShoulderFalcon : MonoBehaviour
 		FalconNames.Tell(player, falcon, "hunt_go");
 	}
 
-	// Hold: set it down off the arm, or call the nearest falcon to it
+	// Hold: set it down off the arm, or call a falcon to it (the one under the crosshair, else the nearest)
 	private static void OnHold(Player player)
 	{
 		if (MountedFalcon != null)
@@ -533,7 +569,7 @@ public class ShoulderFalcon : MonoBehaviour
 	/// </summary>
 	internal static void Defend(Player player, Character attacker)
 	{
-		if (!(MainConfig.defendEnabled?.Value ?? false) || player == null || player != Player.m_localPlayer || player.IsDead() || attacker == null)
+		if (!MainConfig.Enabled || !(MainConfig.defendEnabled?.Value ?? false) || player == null || player != Player.m_localPlayer || player.IsDead() || attacker == null)
 		{
 			return;
 		}
@@ -594,7 +630,11 @@ public class ShoulderFalcon : MonoBehaviour
 		{
 			return;
 		}
-		ShoulderFalcon shoulderFalcon = FindClosestCallable(player);
+		ShoulderFalcon shoulderFalcon = FindHoveredCallable(player);
+		if (shoulderFalcon == null)
+		{
+			shoulderFalcon = FindClosestCallable(player);
+		}
 		if (shoulderFalcon == null)
 		{
 			return;
@@ -656,7 +696,8 @@ public class ShoulderFalcon : MonoBehaviour
 		{
 			return;
 		}
-		if (MountedFalcon != null)
+		// Another is on the arm, or it was told to stay meanwhile: the call no longer stands
+		if (MountedFalcon != null || m_ai == null || m_ai.m_follow != player.gameObject)
 		{
 			m_summonedToShoulder = false;
 			return;
@@ -719,7 +760,7 @@ public class ShoulderFalcon : MonoBehaviour
 	private void CheckAutoMount(Player player)
 	{
 		// Only onto the gloved arm of the player it follows (not someone else's, nor when told to stay)
-		if (MountedFalcon != null || m_ai == null || m_ai.m_follow != player.gameObject || !FalconryGlove.IsWorn(player))
+		if (!MainConfig.Enabled || MountedFalcon != null || m_ai == null || m_ai.m_follow != player.gameObject || !FalconryGlove.IsWorn(player))
 		{
 			return;
 		}

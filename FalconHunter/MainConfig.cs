@@ -11,6 +11,12 @@ namespace FalconHunter;
 internal static class MainConfig
 {
 	public static ConfigEntry<bool> modEnabled;
+
+	/// <summary>
+	/// The Enable Plugin setting: off, there are no wild spawns, nothing new to craft, build or buy, and no mount key,
+	/// hunting, defending or HUD. The prefabs are always added: the game deletes every saved object whose prefab it doesn't know.
+	/// </summary>
+	internal static bool Enabled => modEnabled?.Value ?? true;
 	public static ConfigEntry<float> falconHealth;
 	public static ConfigEntry<KeyboardShortcut> mountKey;
 	public static ConfigEntry<float> shoulderHoldTime;

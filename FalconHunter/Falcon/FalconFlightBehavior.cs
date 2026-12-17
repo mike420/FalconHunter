@@ -64,6 +64,8 @@ public class FalconFlightBehavior : MonoBehaviour
 
 	private ZNetView m_nview;
 
+	private bool m_healthChecked;
+
 	private float m_debugLogTimer;
 
 	private const float DebugLogInterval = 5f;
@@ -236,6 +238,8 @@ public class FalconFlightBehavior : MonoBehaviour
 	// It hands the loot over (rather than dropping it where it is) when landing this close to the player
 	private const float DeliverOnLandingRange = 6f;
 	private FalconLoot m_loot;
+	private ShoulderFalcon m_shoulder;
+	private ShoulderFalcon Shoulder => m_shoulder != null ? m_shoulder : (m_shoulder = GetComponent<ShoulderFalcon>());
 	private FalconLoot Loot => m_loot != null ? m_loot : (m_loot = GetComponent<FalconLoot>());
 	private Vector3 m_lootSpot;
 	private long m_lootSinceTicks;
@@ -495,6 +499,8 @@ public class FalconFlightBehavior : MonoBehaviour
 		Jotunn.Logger.LogDebug($"[FalconFlight] ConsumeItems after fix ({m_monsterAI.m_consumeItems.Count}, added {num}): [{text3}]");
 	}
 
+	// (Debug builds only: it searches for food and builds long texts, for every falcon)
+	[System.Diagnostics.Conditional("DEBUG")]
 	private void PeriodicDebugLog()
 	{
 		m_debugLogTimer -= Time.deltaTime;
@@ -591,7 +597,15 @@ public class FalconFlightBehavior : MonoBehaviour
 					LeaveFollowFlight();
 				}
 				SyncNonOwnerFlightMode();
+				m_healthChecked = false;
 				return;
+			}
+			if (!m_healthChecked)
+			{
+				// Brought to the Health settings once this game runs it: one loaded with the world often has no owner yet when
+				// it wakes, and only its owner can change its health
+				m_healthChecked = true;
+				Humanoid_Awake_FalconHealth.ApplyTo(m_character);
 			}
 			RestoreAfterNonOwnerFlight();
 			ManageFlightSuppression();
@@ -793,9 +807,41 @@ public class FalconFlightBehavior : MonoBehaviour
 		m_perchExitUntil = Time.time + PerchExitTime;
 	}
 
+	// Where the player was last outdoors. A dungeon's inside is thousands of metres up: with the player in one, a falcon
+	// left outside waits over the entrance instead of flying up after them
+	private Vector3 m_outdoorCenter;
+	private bool m_hasOutdoorCenter;
+
+	private bool IsLeftOutside(Player player)
+	{
+		return Character.InInterior(player.transform) && !Character.InInterior(base.transform);
+	}
+
+	// The spot it flies round: the player, or where they went in
+	private Vector3 FollowCenter(Player player)
+	{
+		if (!IsLeftOutside(player))
+		{
+			m_outdoorCenter = player.transform.position;
+			m_hasOutdoorCenter = !Character.InInterior(m_outdoorCenter);
+			return m_outdoorCenter;
+		}
+		if (!m_hasOutdoorCenter)
+		{
+			// (Loaded with the player already inside: where it is)
+			m_outdoorCenter = base.transform.position;
+			if (ZoneSystem.instance != null)
+			{
+				m_outdoorCenter.y = ZoneSystem.instance.GetGroundHeight(m_outdoorCenter);
+			}
+			m_hasOutdoorCenter = true;
+		}
+		return m_outdoorCenter;
+	}
+
 	private Vector3 ComputeDesiredVelocity(Player player)
 	{
-		Vector3 position = player.transform.position;
+		Vector3 position = FollowCenter(player);
 		float flyFastSpeed = m_character.m_flyFastSpeed;
 		float flySlowSpeed = m_character.m_flySlowSpeed;
 		if (Time.time < m_perchExitUntil)
@@ -1302,6 +1348,19 @@ public class FalconFlightBehavior : MonoBehaviour
 		return true;
 	}
 
+	// (Debug builds only, as PeriodicDebugLog)
+	[System.Diagnostics.Conditional("DEBUG")]
+	private void LogFollowFlight()
+	{
+		m_followFlightDiagTimer -= Time.deltaTime;
+		if (m_followFlightDiagTimer <= 0f)
+		{
+			m_followFlightDiagTimer = 5f;
+			bool flag = Shoulder != null && Shoulder.IsOnShoulder;
+			Jotunn.Logger.LogDebug($"[FollowFlight] DIAG {base.gameObject.name}: state={m_followState}, " + $"isInFollowFlight={m_isInFollowFlight}, flying={IsCharacterFlying()}, " + "follow=" + ((m_monsterAI.m_follow != null) ? m_monsterAI.m_follow.name : "NULL") + ", " + $"onShoulder={flag}, " + $"monsterAI.enabled={m_monsterAI.enabled}, " + $"Y={base.transform.position.y:F1}");
+		}
+	}
+
 	private void ManageTamedFollowFlight()
 	{
 		// (Set again by ManageTamedFeeding each frame it is eating; cleared here as that isn't reached in every frame)
@@ -1310,14 +1369,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			return;
 		}
-		m_followFlightDiagTimer -= Time.deltaTime;
-		if (m_followFlightDiagTimer <= 0f)
-		{
-			m_followFlightDiagTimer = 5f;
-			ShoulderFalcon component = GetComponent<ShoulderFalcon>();
-			bool flag = component != null && component.IsOnShoulder;
-			Jotunn.Logger.LogDebug($"[FollowFlight] DIAG {base.gameObject.name}: state={m_followState}, " + $"isInFollowFlight={m_isInFollowFlight}, flying={IsCharacterFlying()}, " + "follow=" + ((m_monsterAI.m_follow != null) ? m_monsterAI.m_follow.name : "NULL") + ", " + $"onShoulder={flag}, " + $"monsterAI.enabled={m_monsterAI.enabled}, " + $"Y={base.transform.position.y:F1}");
-		}
+		LogFollowFlight();
 		if (m_monsterAI.m_follow == null)
 		{
 			m_summonedLanding = false;
@@ -1331,8 +1383,7 @@ public class FalconFlightBehavior : MonoBehaviour
 			}
 			return;
 		}
-		ShoulderFalcon component2 = GetComponent<ShoulderFalcon>();
-		if (component2 != null && component2.IsOnShoulder)
+		if (Shoulder != null && Shoulder.IsOnShoulder)
 		{
 			return;
 		}
@@ -1371,7 +1422,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			return;
 		}
-		float num2 = Vector3.Distance(base.transform.position, followPlayer2.transform.position);
+		float num2 = Vector3.Distance(base.transform.position, FollowCenter(followPlayer2));
 		float magnitude = followPlayer2.GetVelocity().magnitude;
 		if (ManageTamedFeeding(followPlayer2, num2))
 		{
@@ -2277,7 +2328,7 @@ public class FalconFlightBehavior : MonoBehaviour
 	// is night or a storm)
 	private void TryAutoHunt(Player player)
 	{
-		if (!(MainConfig.autoHunt?.Value ?? true) || m_summonedLanding)
+		if (!MainConfig.Enabled || !(MainConfig.autoHunt?.Value ?? true) || m_summonedLanding)
 		{
 			return;
 		}
@@ -2401,7 +2452,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		else if (m_huntPhase == HuntPhase.Delivering)
 		{
 			Player player = GetFollowPlayer();
-			target = player != null ? DeliverSpot(player) : playerPosition + Vector3.up * 1.8f;
+			target = player != null && !IsLeftOutside(player) ? DeliverSpot(player) : playerPosition + Vector3.up * 1.8f;
 			clearance = 1f;
 			speed = flyFastSpeed;
 		}
@@ -2444,8 +2495,7 @@ public class FalconFlightBehavior : MonoBehaviour
 		{
 			return;
 		}
-		ShoulderFalcon component = GetComponent<ShoulderFalcon>();
-		if (component != null && component.IsOnShoulder)
+		if (Shoulder != null && Shoulder.IsOnShoulder)
 		{
 			return;
 		}
@@ -2603,12 +2653,21 @@ public class FalconFlightBehavior : MonoBehaviour
 		return m_character != null && m_character.m_flying;
 	}
 
+	private GameObject m_followObject;
+	private Player m_followPlayer;
+
 	private Player GetFollowPlayer()
 	{
 		if (m_monsterAI == null || m_monsterAI.m_follow == null)
 		{
 			return null;
 		}
-		return m_monsterAI.m_follow.GetComponent<Player>();
+		// (Asked several times a frame: looked up only when who it follows changes)
+		if (m_followObject != m_monsterAI.m_follow)
+		{
+			m_followObject = m_monsterAI.m_follow;
+			m_followPlayer = m_followObject.GetComponent<Player>();
+		}
+		return m_followPlayer;
 	}
 }

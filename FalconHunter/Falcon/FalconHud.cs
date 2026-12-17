@@ -66,7 +66,7 @@ internal static class FalconHud
 	{
 		Hud hud = Hud.instance;
 		Player player = Player.m_localPlayer;
-		if (hud == null || hud.m_rootObject == null || player == null || !(MainConfig.modEnabled?.Value ?? true) || !(MainConfig.hudShow?.Value ?? true))
+		if (hud == null || hud.m_rootObject == null || player == null || !MainConfig.Enabled || !(MainConfig.hudShow?.Value ?? true))
 		{
 			if (s_panel != null)
 			{

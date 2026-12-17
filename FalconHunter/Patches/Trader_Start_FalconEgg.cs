@@ -10,7 +10,7 @@ internal static class Trader_Start_FalconEgg
 {
 	private static void Postfix(Trader __instance)
 	{
-		if (__instance.m_items == null || ObjectDB.instance == null)
+		if (!MainConfig.Enabled || __instance.m_items == null || ObjectDB.instance == null)
 		{
 			return;
 		}

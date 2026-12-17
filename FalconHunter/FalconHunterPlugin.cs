@@ -14,7 +14,7 @@ namespace FalconHunter;
 public class FalconHunterPlugin : BaseUnityPlugin
 {
 	public const string PluginName = "FalconHunter";
-	public const string PluginVersion = "1.0.7";
+	public const string PluginVersion = "1.0.8";
 	public const string PluginAuthor = "MagicMike";
 	internal const string PluginGUID = "MagicMike.FalconHunter";
 	internal const string PluginCopy = "Copyright © MagicMike 2026";
@@ -42,11 +42,9 @@ public class FalconHunterPlugin : BaseUnityPlugin
 			Translations.Load(this);
 		}
 
-		if (MainConfig.modEnabled.Value)
-		{
-			AddPrefabs.LoadAssetBundle();
-			PrefabManager.OnVanillaPrefabsAvailable += LoadFalcons;
-		}
+		// Even with the plugin turned off (see MainConfig.Enabled), or the world's falcons and their pieces would be deleted
+		AddPrefabs.LoadAssetBundle();
+		PrefabManager.OnVanillaPrefabsAvailable += LoadFalcons;
 
 		FalconClearCommand.AddCommand();
 		harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PluginGUID);
